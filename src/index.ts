@@ -82,21 +82,40 @@ export async function checkEmpty(db: Store, actor: string) {
   return { actor, empty: true };
 }
 
+// Attempts permission does not grant access to commands or state.
+function checkAttemptRow(row: any, terminal: boolean) {
+  check(
+    row &&
+      typeof row === "object" &&
+      !Array.isArray(row) &&
+      isId(row.attempt) &&
+      isId(row.id) &&
+      isId(row.caller) &&
+      typeof row.time === "string" &&
+      isRequestHash(row.requestHash) &&
+      (!terminal || typeof row.outcome === "string") &&
+      Object.keys(row).every(
+        (field) =>
+          ["attempt", "id", "caller", "time", "requestHash"].includes(field) ||
+          (terminal &&
+            (field === "outcome" ||
+              (field === "version" && Number.isSafeInteger(row.version)))),
+      ),
+    "Attempt integrity failure",
+  );
+}
+
 export async function attempts(db: Store, actor: string) {
   validateId(actor);
   const received = await db.list(actor, "i");
   const outcomes = await db.list(actor, "a");
+  for (const outcome of outcomes) checkAttemptRow(outcome, true);
   const byAttempt = new Map(outcomes.map((a) => [a.attempt, a]));
   check(byAttempt.size === outcomes.length, "Attempt integrity failure");
   const seenIntakes = new Set<string>();
   for (const event of received) {
-    // Merging a matched intake would hide misplaced outcome fields.
-    check(
-      !Object.hasOwn(event, "outcome") &&
-        !Object.hasOwn(event, "version") &&
-        !seenIntakes.has(event.attempt),
-      "Attempt integrity failure",
-    );
+    checkAttemptRow(event, false);
+    check(!seenIntakes.has(event.attempt), "Attempt integrity failure");
     seenIntakes.add(event.attempt);
     const terminal = byAttempt.get(event.attempt);
     if (!terminal)

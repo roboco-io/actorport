@@ -177,6 +177,22 @@ test("verified tenant and subject override caller labels on every operation", as
     "committed",
     "duplicate",
   ]);
+
+  // An attempts-only grant must never return restored history payloads.
+  const [intake] = await db.list(result.actor, "i");
+  for (const [tenant, key, row] of [
+    ["green", "a" + result.attempt, result],
+    ["yellow", "i" + intake.attempt, { ...intake, command: result.command }],
+    ["orange", "a" + red[0].attempt, { ...red[0], state: result.state }],
+    ["purple", "i" + intake.attempt, { ...intake, caller: result }],
+  ]) {
+    const actor = "tenant:" + tenant + "/counter";
+    assert.ok(await db.insert(actor, { [key]: row }));
+    await assert.rejects(readAttempts(tenant), /Attempt integrity failure/);
+    assert.deepEqual(await db.get(actor, key), row);
+  }
+  assert.deepEqual(await run(request), result);
+  assert.deepEqual(await run({ ...request, op: "history" }), [result, second]);
 });
 
 test("a warm worker refreshes signing keys without repeating a transition", async (t) => {
