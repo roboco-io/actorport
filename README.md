@@ -67,6 +67,8 @@ try {
 }
 ```
 
+For shared deployments under development, see the [retained stack identity contract](docs/identity.md). The npm preview still uses the original API.
+
 ## Deploy a disposable AWS stack
 
 Use an AWS profile with permission to deploy into a CDK-bootstrapped account and region. Confirm the active account first. Deployment incurs AWS charges. The CLI provisions a private Lambda function, execution role, log group and DynamoDB table. Local history stays local.

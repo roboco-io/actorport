@@ -1,3 +1,4 @@
+import { checkIdentity, type IdentityConfig } from "./identity";
 import {
   aws_dynamodb as d,
   aws_lambda as l,
@@ -17,9 +18,17 @@ export class ActorPort extends Construct {
   constructor(
     scope: Construct,
     id: string,
-    options: { entry: string; memoryMiB?: number; disposable?: boolean },
+    options: {
+      entry: string;
+      memoryMiB?: number;
+      disposable?: boolean;
+      identity?: IdentityConfig;
+    },
   ) {
     super(scope, id);
+    if (!options.disposable && !options.identity)
+      throw Error("Retained stacks require identity configuration");
+    if (options.identity) checkIdentity(options.identity);
     const removalPolicy = options.disposable
       ? RemovalPolicy.DESTROY
       : RemovalPolicy.RETAIN;
@@ -28,6 +37,10 @@ export class ActorPort extends Construct {
       partitionKey: { name: "actor", type },
       sortKey: { name: "k", type },
       billingMode: d.BillingMode.PAY_PER_REQUEST,
+      deletionProtection: !options.disposable,
+      pointInTimeRecoverySpecification: {
+        pointInTimeRecoveryEnabled: !options.disposable,
+      },
       removalPolicy,
     });
     const folder = mkdtempSync(join(tmpdir(), "actorport-build-"));
@@ -44,7 +57,11 @@ export class ActorPort extends Construct {
             "const {CloudStore}=require(" +
               JSON.stringify(require.resolve("./aws")) +
               ");",
-            "exports.handler=input=>execute(new CloudStore(),def,input);",
+            options.identity
+              ? "const authorize=require(" +
+                JSON.stringify(require.resolve("./identity")) +
+                ").authorizer(JSON.parse(process.env.ACTOR_IDENTITY));exports.handler=async input=>execute(new CloudStore(),def,await authorize(input));"
+              : "exports.handler=input=>execute(new CloudStore(),def,input);",
           ].join("\n"),
           resolveDir: process.cwd(),
         },
@@ -59,7 +76,12 @@ export class ActorPort extends Construct {
         code: l.Code.fromAsset(folder),
         timeout: Duration.seconds(30),
         memorySize: options.memoryMiB ?? 2048,
-        environment: { ACTOR_TABLE: this.table.tableName },
+        environment: {
+          ACTOR_TABLE: this.table.tableName,
+          ...(options.identity
+            ? { ACTOR_IDENTITY: JSON.stringify(options.identity) }
+            : {}),
+        },
         logGroup: new logs.LogGroup(this, "Logs", {
           removalPolicy,
           retention: logs.RetentionDays.ONE_WEEK,
