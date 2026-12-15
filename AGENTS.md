@@ -18,6 +18,8 @@ Use the relevant installed pstack skill proactively when its entry conditions ho
 
 ## Verification
 
+Run `npm run verify:pstack` for the [full local gate](docs/verification.md). The Ralph controller runs it before a code commit. If the required pstack or TLC tools are missing, preserve the diff and report the missing dependency. Inspect the generated reports and resolve any stale or missing model coverage. A passing model does not prove deployed behavior.
+
 Use the project skill `verify-actor-commit` for commit protocol changes. Run `python3 spec/check.py` and review the [model bounds and charts](spec/README.md).
 
 Run `sh research/histrio/verify.sh` for the Histrio study. It checks a pinned upstream revision against the recorded evidence. A match only reproduces the upstream observations. It provides no coverage of a future ActorPort implementation.
