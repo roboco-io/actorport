@@ -41,7 +41,7 @@ test("verified tenant and subject override caller labels on every operation", as
   const run = async (input) => execute(db, def, await authorize(input));
   const result = await run(request);
   assert.match(result.caller, /^subject:[a-f0-9]{64}$/);
-  assert.equal(result.actor, "red/counter");
+  assert.equal(result.actor, "tenant:red/counter");
   assert.deepEqual(
     await run({
       ...request,

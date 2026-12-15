@@ -33,16 +33,20 @@ export class ActorPort extends Construct {
       ? RemovalPolicy.DESTROY
       : RemovalPolicy.RETAIN;
     const type = d.AttributeType.STRING;
-    this.table = new d.Table(this, "History", {
-      partitionKey: { name: "actor", type },
-      sortKey: { name: "k", type },
-      billingMode: d.BillingMode.PAY_PER_REQUEST,
-      deletionProtection: !options.disposable,
-      pointInTimeRecoverySpecification: {
-        pointInTimeRecoveryEnabled: !options.disposable,
+    this.table = new d.Table(
+      this,
+      options.identity ? "TenantHistory" : "History",
+      {
+        partitionKey: { name: "actor", type },
+        sortKey: { name: "k", type },
+        billingMode: d.BillingMode.PAY_PER_REQUEST,
+        deletionProtection: !options.disposable,
+        pointInTimeRecoverySpecification: {
+          pointInTimeRecoveryEnabled: !options.disposable,
+        },
+        removalPolicy,
       },
-      removalPolicy,
-    });
+    );
     const folder = mkdtempSync(join(tmpdir(), "actorport-build-"));
     try {
       buildSync({

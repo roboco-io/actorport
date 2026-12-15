@@ -74,7 +74,7 @@ test("a fresh process can retry after exit between commit and acknowledgement", 
  const {LocalStore}=require('./dist/local')
  const db=new LocalStore(process.argv[1])
  const write=db.insert.bind(db)
- db.insert=async(...args)=>{ if(await write(...args))process.exit(77);throw Error('setup') }
+ db.insert=async(...args)=>{ const ok=await write(...args);if(ok && Object.keys(args[1]).some(k=>k.startsWith("v")))process.exit(77);return ok }
  invoke(db,{version:'one',initial:0,reduce:(s,c)=>s+c},'counter','x',5,'a')
  `,
     file,
@@ -88,4 +88,55 @@ test("a fresh process can retry after exit between commit and acknowledgement", 
   } finally {
     db.close();
   }
+});
+test("receipt and head reads detect a modified state before returning or extending it", async (t) => {
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  await invoke(db, def, "x", "first", 2, "a");
+  db.db.exec(
+    "UPDATE records SET data=json_set(data,'$.state',900) WHERE k LIKE 'v%'",
+  );
+  for (const id of ["first", "next"])
+    await assert.rejects(invoke(db, def, "x", id, 2, "a"), /integrity/);
+  assert.equal((await db.list("x", "v")).length, 1);
+});
+test("an attempt interrupted in the reducer leaves a durable intake record", async (t) => {
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  let observed;
+  await invoke(
+    db,
+    {
+      ...def,
+      reduce: () => {
+        observed = db.db
+          .prepare("SELECT COUNT(*) AS n FROM records WHERE k LIKE 'i%'")
+          .get().n;
+        return 1;
+      },
+    },
+    "x",
+    "first",
+    1,
+    "a",
+  );
+  assert.equal(observed, 1);
+});
+test("incomplete command intake remains visible after a store failure", async (t) => {
+  const { attempts } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const write = db.insert.bind(db);
+  db.insert = (a, items) =>
+    Object.keys(items)[0].startsWith("v")
+      ? Promise.reject(Error("interrupted"))
+      : write(a, items);
+  await assert.rejects(invoke(db, def, "x", "first", 2, "a"), /interrupted/);
+  assert.equal((await attempts(db, "x"))[0].outcome, "unresolved");
+  db.insert = write;
+  assert.equal((await invoke(db, def, "x", "first", 2, "a")).state, 2);
+  assert.deepEqual((await attempts(db, "x")).map((e) => e.outcome).sort(), [
+    "committed",
+    "unresolved",
+  ]);
 });

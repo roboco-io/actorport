@@ -61,6 +61,39 @@ export function validateId(x: string) {
   return x;
 }
 
+function checkStored(entry: Entry, actor: string) {
+  const { hash, ...data } = entry;
+  check(
+    data.actor === actor &&
+      Number.isSafeInteger(data.version) &&
+      data.version > 0 &&
+      digest(data) === hash,
+    "Stored entry integrity failure",
+  );
+}
+
+export async function attempts(db: Store, actor: string) {
+  validateId(actor);
+  const received = await db.list(actor, "i");
+  const outcomes = await db.list(actor, "a");
+  const byAttempt = new Map(outcomes.map((a) => [a.attempt, a]));
+  for (const event of received) {
+    const terminal = byAttempt.get(event.attempt);
+    if (!terminal)
+      byAttempt.set(event.attempt, { ...event, outcome: "unresolved" });
+    else if (
+      ["requestHash", "caller", "id", "time"].some(
+        (k) => terminal[k] !== event[k],
+      )
+    )
+      throw Error("Attempt integrity failure");
+  }
+  return [...byAttempt.values()].sort(
+    (a, b) =>
+      a.time.localeCompare(b.time) || a.attempt.localeCompare(b.attempt),
+  );
+}
+
 export async function invoke<S, C>(
   db: Store,
   def: Actor<S, C>,
@@ -77,8 +110,13 @@ export async function invoke<S, C>(
     time = new Date().toISOString();
   const request = { actor, id, command, caller };
   const meta = { id, attempt, time, caller, requestHash: digest(request) };
-  const log = async (outcome: string) =>
-    db.insert(actor, { ["a" + attempt]: { ...meta, outcome } });
+  check(await db.insert(actor, { ["i" + attempt]: meta }), "Attempt collision");
+  const log = async (outcome: string) => {
+    check(
+      await db.insert(actor, { ["a" + attempt]: { ...meta, outcome } }),
+      "Attempt outcome collision",
+    );
+  };
   for (let i = 0; i < 16; i++) {
     const found = await db.get(actor, "c" + id);
     if (found) {
@@ -88,10 +126,19 @@ export async function invoke<S, C>(
       }
       const original = await db.get(actor, key(found.version));
       check(original && original.hash === found.hash, "Receipt mismatch");
+      checkStored(original, actor);
+      check(
+        original.id === id &&
+          original.caller === caller &&
+          original.version === found.version &&
+          digest(original.command) === digest(command),
+        "Receipt integrity failure",
+      );
       await log("duplicate");
       return original;
     }
     const [head] = await db.list(actor, "v", true);
+    if (head) checkStored(head, actor);
     const version = (head?.version ?? 0) + 1;
     let state: S;
     try {

@@ -42,7 +42,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         !permissions.includes(input.op + ":" + actor)
       )
         throw Error();
-      const qualified = validateId(tenant + "/" + actor);
+      const qualified = validateId("tenant:" + tenant + "/" + actor);
       return {
         actor: qualified,
         op: input.op,

@@ -1,4 +1,4 @@
-import { invoke, validateId, type Actor, type Store } from "./index";
+import { attempts, invoke, validateId, type Actor, type Store } from "./index";
 export async function execute(db: Store, def: Actor<any, any>, input: any) {
   const { op, actor, id, command, caller } = input;
   validateId(actor);
@@ -8,7 +8,7 @@ export async function execute(db: Store, def: Actor<any, any>, input: any) {
     case "history":
       return db.list(actor, "v");
     case "attempts":
-      return db.list(actor, "a");
+      return attempts(db, actor);
     default:
       throw Error("Unknown operation");
   }
