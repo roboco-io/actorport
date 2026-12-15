@@ -70,6 +70,8 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         if (typeof part !== "string" || !part) throw Error();
         const bytes = Buffer.from(part, "base64url");
         if (bytes.toString("base64url") !== part) throw Error();
+        // RS256 signatures span the modulus. jose requires at least 2048 bits.
+        if (field === "signature" && bytes.length < 256) throw Error();
         if (field === "protected" && !isUtf8(bytes)) throw Error();
         if (field === "payload") {
           // Unverified claims can only reject a request, never authorize it.

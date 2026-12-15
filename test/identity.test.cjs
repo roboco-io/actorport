@@ -303,6 +303,12 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
     for (const op of ["call", "history", "attempts", "check-empty"])
       await assert.rejects(run({ token }, op), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
+  // A truncated RSA signature can still have canonical base64url encoding.
+  const short = Buffer.from(signature, "base64url").subarray(0, 255);
+  const truncated = `${header}.${payload}.${short.toString("base64url")}`;
+  for (const op of ["call", "history", "attempts", "check-empty"])
+    await assert.rejects(run({ token: truncated }, op), /Unauthorized/);
+  assert.equal(fetchKeys.mock.callCount(), 1);
   // Malformed base64url must not consume the refresh before publication.
   for (const token of [
     old.token + "==",
