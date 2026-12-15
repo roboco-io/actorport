@@ -18,6 +18,8 @@ Use the relevant installed pstack skill proactively when its entry conditions ho
 
 ## Verification
 
+Use the project skill `verify-actor-commit` for commit protocol changes. Run `python3 spec/check.py` and review the [model bounds and charts](spec/README.md).
+
 Run `sh research/histrio/verify.sh` for the Histrio study. It checks a pinned upstream revision against the recorded evidence. A match only reproduces the upstream observations. It provides no coverage of a future ActorPort implementation.
 
 For future runtime changes, exercise the affected guarantees:

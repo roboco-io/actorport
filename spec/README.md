@@ -1,0 +1,187 @@
+# Commit safety under redelivery
+
+Run `python3 spec/check.py` from the repository root. Use Python 3.9+ and TLC 2.19 (TLA+ tools 1.7.4, tested with Java 21) on PATH as `tlc`. The checker runs each case in a temporary directory. It requires the original to pass and each mutation to fail for the expected reason.
+
+[ActorCommit.tla](ActorCommit.tla) models one sender, one recipient and one command ID. A single conditional write increments a counter, adds one audit record and registers work. The worker may stop after commit and before acknowledgement. The same command may return once in the original model. The recipient can consume work before or after the stop or acknowledgement. A terminal self-loop represents completion.
+
+The model checks the [proposed acceptance criteria](../research/histrio/README.md#acceptance-tests-for-actorport) for duplicate effects, audit counts and pending work. It assumes atomic storage and durable state across worker failure. It does not prove eventual delivery, identity or contents of audit records, tamper resistance, replay fidelity, concurrent ownership or any deployed behavior.
+
+## Results
+
+TLC reached seven distinct states in the original proposal. Each mutation below changes one part of Commit in a scratch copy. These are counterexamples to the changed proposals.
+
+| Rule | Shortest failing path | Consequence |
+|---|---|---|
+| AtMostOnce | 1. Commit 2. Crash 3. Commit | Allowing a second write applies the command twice. |
+| AuditMatches | 1. Commit | Omitting the audit increment leaves an unexplained state change. |
+| WorkRecorded | 1. Commit | Omitting the task leaves the recipient without work to consume. |
+| NoDeadlock | 1. Commit 2. Acknowledge | With the task omitted, the sender finishes and the recipient cannot proceed. |
+
+## Charts
+
+To regenerate each Mermaid diagram, use the matching case in [check.py](check.py) to prepare the model and config in a scratch folder. From that folder run `"$STATECHART/scripts/statechart" ActorCommit.tla --out "$(mktemp -d)"` with STATECHART set to the installed pstack statechart skill directory. The diagrams omit self-loops. No custom view hides steps.
+
+### safe
+
+```mermaid
+stateDiagram-v2
+  s0: audit=0 task=FALSE phase="ready" count=0 delivered=FALSE
+  s1: audit=1 task=TRUE phase="committed" count=1 delivered=FALSE
+  s2: audit=1 task=FALSE phase="committed" count=1 delivered=TRUE
+  s3: audit=1 task=TRUE phase="done" count=1 delivered=FALSE
+  s4: audit=1 task=TRUE phase="retry" count=1 delivered=FALSE
+  s5: audit=1 task=FALSE phase="done" count=1 delivered=TRUE
+  s6: audit=1 task=FALSE phase="retry" count=1 delivered=TRUE
+  [*] --> s0
+  s0 --> s1: Commit
+  s1 --> s2: Consume
+  s1 --> s3: Acknowledge
+  s1 --> s4: Crash
+  s2 --> s5: Acknowledge
+  s2 --> s6: Crash
+  s3 --> s5: Consume
+  s4 --> s3: Acknowledge
+  s4 --> s6: Consume
+  s6 --> s5: Acknowledge
+
+```
+
+### duplicate
+
+```mermaid
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks AtMostOnce
+    lg1: Path to the AtMostOnce bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: audit=0 task=FALSE phase="ready" count=0 delivered=FALSE
+  s1: audit=1 task=TRUE phase="committed" count=1 delivered=FALSE
+  s2: audit=1 task=FALSE phase="committed" count=1 delivered=TRUE
+  s3: audit=1 task=TRUE phase="done" count=1 delivered=FALSE
+  s4: audit=1 task=TRUE phase="retry" count=1 delivered=FALSE
+  s5: audit=1 task=FALSE phase="done" count=1 delivered=TRUE
+  s6: audit=1 task=FALSE phase="retry" count=1 delivered=TRUE
+  s7: audit=2 task=TRUE phase="committed" count=2 delivered=FALSE
+  s8: audit=2 task=FALSE phase="committed" count=2 delivered=TRUE
+  s9: audit=2 task=TRUE phase="committed" count=2 delivered=TRUE
+  s10: audit=2 task=TRUE phase="done" count=2 delivered=FALSE
+  s11: audit=2 task=TRUE phase="retry" count=2 delivered=FALSE
+  s12: audit=2 task=FALSE phase="done" count=2 delivered=TRUE
+  s13: audit=2 task=FALSE phase="retry" count=2 delivered=TRUE
+  s14: audit=2 task=TRUE phase="done" count=2 delivered=TRUE
+  s15: audit=2 task=TRUE phase="retry" count=2 delivered=TRUE
+  [*] --> s0
+  s0 --> s1: Commit
+  s1 --> s2: Consume
+  s1 --> s3: Acknowledge
+  s1 --> s4: Crash
+  s2 --> s5: Acknowledge
+  s2 --> s6: Crash
+  s3 --> s5: Consume
+  s4 --> s3: Acknowledge
+  s4 --> s6: Consume
+  s4 --> s7: Commit
+  s6 --> s5: Acknowledge
+  s6 --> s9: Commit
+  s7 --> s8: Consume
+  s7 --> s10: Acknowledge
+  s7 --> s11: Crash
+  s8 --> s12: Acknowledge
+  s8 --> s13: Crash
+  s9 --> s8: Consume
+  s9 --> s14: Acknowledge
+  s9 --> s15: Crash
+  s10 --> s12: Consume
+  s11 --> s10: Acknowledge
+  s11 --> s13: Consume
+  s13 --> s12: Acknowledge
+  s14 --> s12: Consume
+  s15 --> s13: Consume
+  s15 --> s14: Acknowledge
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s4 bugPath
+  class s7 breaks
+  class s7 bugPath
+  class s8 breaks
+  class s9 breaks
+  class s10 breaks
+  class s11 breaks
+  class s12 breaks
+  class s13 breaks
+  class s14 breaks
+  class s15 breaks
+
+```
+
+### audit
+
+```mermaid
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks AuditMatches
+    lg1: Path to the AuditMatches bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: audit=0 task=FALSE phase="ready" count=0 delivered=FALSE
+  s1: audit=0 task=TRUE phase="committed" count=1 delivered=FALSE
+  s2: audit=0 task=FALSE phase="committed" count=1 delivered=TRUE
+  s3: audit=0 task=TRUE phase="done" count=1 delivered=FALSE
+  s4: audit=0 task=TRUE phase="retry" count=1 delivered=FALSE
+  s5: audit=0 task=FALSE phase="done" count=1 delivered=TRUE
+  s6: audit=0 task=FALSE phase="retry" count=1 delivered=TRUE
+  [*] --> s0
+  s0 --> s1: Commit
+  s1 --> s2: Consume
+  s1 --> s3: Acknowledge
+  s1 --> s4: Crash
+  s2 --> s5: Acknowledge
+  s2 --> s6: Crash
+  s3 --> s5: Consume
+  s4 --> s3: Acknowledge
+  s4 --> s6: Consume
+  s6 --> s5: Acknowledge
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 breaks
+  class s1 bugPath
+  class s2 breaks
+  class s3 breaks
+  class s4 breaks
+  class s5 breaks
+  class s6 breaks
+
+```
+
+### task
+
+```mermaid
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks NoDeadlock or WorkRecorded
+    lg1: Path to the NoDeadlock or WorkRecorded bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: audit=0 task=FALSE phase="ready" count=0 delivered=FALSE
+  s1: audit=1 task=FALSE phase="committed" count=1 delivered=FALSE
+  s2: audit=1 task=FALSE phase="done" count=1 delivered=FALSE
+  s3: audit=1 task=FALSE phase="retry" count=1 delivered=FALSE
+  [*] --> s0
+  s0 --> s1: Commit
+  s1 --> s2: Acknowledge
+  s1 --> s3: Crash
+  s3 --> s2: Acknowledge
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 breaks
+  class s1 bugPath
+  class s2 breaks
+  class s2 bugPath
+  class s3 breaks
+
+```

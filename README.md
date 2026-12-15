@@ -23,6 +23,8 @@ See the [engineering guide](AGENTS.md) for pstack workflows. To reproduce the Hi
 
 Write all official ActorPort documentation in English. We plan to add multilingual support later.
 
+Check the [commit safety model](spec/README.md) with `python3 spec/check.py`. The model covers the proposed design only.
+
 ## Planned counter baseline
 
 Compare two ways to update a persistent counter per actor.
