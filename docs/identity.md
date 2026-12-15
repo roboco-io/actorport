@@ -101,6 +101,8 @@ Before cutover, export attempts again with the development worker. Earlier build
 
 Reads of the latest version and duplicate receipts recompute the stored transition hash. This detects accidental modification without scanning the full history. An independent checkpoint remains necessary to detect wholesale replacement or truncation.
 
+Only outcome rows may carry `outcome` or `version` in storage. The development SDK stops export with `Attempt integrity failure` if either field appears on an intake. Earlier builds could hide these fields when merging rows. Before cutover, repeat the export from the source store. If it fails, preserve both rows and compare them with independent request logs. Archived 0.1.0 outcomes need no conversion.
+
 ## Check committed attempts offline
 
 The development CLI accepts an optional attempts export. Pause writes while collecting history and attempts for the same actor. Obtain the latest checkpoint and trusted public key independently.

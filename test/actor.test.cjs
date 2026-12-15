@@ -427,3 +427,20 @@ for (const prefix of ["i", "a"]) {
     assert.equal((await db.list("x", prefix)).length, 2);
   });
 }
+for (const field of ["outcome", "version"]) {
+  test(`attempt export rejects ${field} on a matched intake`, async (t) => {
+    const { attempts } = require("../dist");
+    const db = new LocalStore(":memory:");
+    t.after(() => db.close());
+    const entry = await invoke(db, def, "x", "one", 3, "a");
+    const key = "i" + entry.attempt;
+    const intake = await db.get("x", key);
+    intake[field] = field === "outcome" ? "rejected" : 2;
+    db.db
+      .prepare("UPDATE records SET data=? WHERE actor=? AND k=?")
+      .run(JSON.stringify(intake), "x", key);
+    await assert.rejects(attempts(db, "x"), /Attempt integrity failure/);
+    assert.deepEqual(await db.get("x", key), intake);
+    assert.deepEqual(await db.list("x", "v"), [entry]);
+  });
+}

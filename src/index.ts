@@ -90,7 +90,13 @@ export async function attempts(db: Store, actor: string) {
   check(byAttempt.size === outcomes.length, "Attempt integrity failure");
   const seenIntakes = new Set<string>();
   for (const event of received) {
-    check(!seenIntakes.has(event.attempt), "Attempt integrity failure");
+    // Merging a matched intake would hide misplaced outcome fields.
+    check(
+      !Object.hasOwn(event, "outcome") &&
+        !Object.hasOwn(event, "version") &&
+        !seenIntakes.has(event.attempt),
+      "Attempt integrity failure",
+    );
     seenIntakes.add(event.attempt);
     const terminal = byAttempt.get(event.attempt);
     if (!terminal)
