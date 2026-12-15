@@ -43,35 +43,42 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
   const dedicatedAudience = (aud: unknown) =>
     aud === c.audience ||
     (Array.isArray(aud) && aud.length === 1 && aud[0] === c.audience);
+  const hasGrant = (permissions: unknown, required: string) =>
+    Array.isArray(permissions) &&
+    permissions.every((grant) => typeof grant === "string") &&
+    permissions.includes(required);
   // Reject malformed encodings before a fetch can start the JWKS cooldown.
-  const resolveKey: JWTVerifyGetKey = (header, token) => {
-    if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
-    // The decoder also accepts padding and non-URL characters.
-    for (const field of ["protected", "payload", "signature"] as const) {
-      const part = token[field];
-      if (typeof part !== "string" || !part) throw Error();
-      const bytes = Buffer.from(part, "base64url");
-      if (bytes.toString("base64url") !== part) throw Error();
-      if (field === "protected" && !isUtf8(bytes)) throw Error();
-      if (field === "payload") {
-        // Unverified claims can only reject a request, never authorize it.
-        const claims = JSON.parse(decoder.decode(bytes));
-        // JSON.parse can turn large exponents into infinite timestamps.
-        if (
-          !claims ||
-          typeof claims !== "object" ||
-          Array.isArray(claims) ||
-          claims.iss !== c.issuer ||
-          !dedicatedAudience(claims.aud) ||
-          !Number.isFinite(claims.iat) ||
-          !Number.isFinite(claims.exp) ||
-          ("nbf" in claims && !Number.isFinite(claims.nbf))
-        )
-          throw Error();
+  const resolveKey =
+    (required: string): JWTVerifyGetKey =>
+    (header, token) => {
+      if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
+      // The decoder also accepts padding and non-URL characters.
+      for (const field of ["protected", "payload", "signature"] as const) {
+        const part = token[field];
+        if (typeof part !== "string" || !part) throw Error();
+        const bytes = Buffer.from(part, "base64url");
+        if (bytes.toString("base64url") !== part) throw Error();
+        if (field === "protected" && !isUtf8(bytes)) throw Error();
+        if (field === "payload") {
+          // Unverified claims can only reject a request, never authorize it.
+          const claims = JSON.parse(decoder.decode(bytes));
+          // JSON.parse can turn large exponents into infinite timestamps.
+          if (
+            !claims ||
+            typeof claims !== "object" ||
+            Array.isArray(claims) ||
+            claims.iss !== c.issuer ||
+            !dedicatedAudience(claims.aud) ||
+            !hasGrant(claims.permissions, required) ||
+            !Number.isFinite(claims.iat) ||
+            !Number.isFinite(claims.exp) ||
+            ("nbf" in claims && !Number.isFinite(claims.nbf))
+          )
+            throw Error();
+        }
       }
-    }
-    return keys(header, token);
-  };
+      return keys(header, token);
+    };
   return async (input: any) => {
     try {
       // Reject malformed targets before a key lookup can start the cooldown.
@@ -84,7 +91,8 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       const id = op === "call" ? validateId(input.id) : input.id;
       const command = input.command;
       if (op === "call" && command === undefined) throw Error();
-      const { payload } = await jwtVerify(input.token, resolveKey, {
+      const required = op + ":" + actor;
+      const { payload } = await jwtVerify(input.token, resolveKey(required), {
         issuer: c.issuer,
         audience: c.audience,
         algorithms: ["RS256"],
@@ -101,12 +109,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         !sub.trim()
       )
         throw Error();
-      if (
-        !Array.isArray(permissions) ||
-        !permissions.every((grant) => typeof grant === "string") ||
-        !permissions.includes(op + ":" + actor)
-      )
-        throw Error();
+      if (!hasGrant(permissions, required)) throw Error();
       const qualified = qualify(tenant, actor);
       return {
         actor: qualified,

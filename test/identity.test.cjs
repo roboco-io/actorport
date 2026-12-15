@@ -243,6 +243,19 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run(next), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   elapsed = 30_000;
+  // Grants for another actor or operation must not consume the refresh.
+  for (const op of ["call", "history", "attempts", "check-empty"]) {
+    for (const permissions of [
+      [op + ":y"],
+      [op === "call" ? "history:x" : "call:x"],
+      [op + ":x", null],
+      undefined,
+    ]) {
+      const token = await next.sign("next", { permissions });
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+      assert.equal(fetchKeys.mock.callCount(), 1);
+    }
+  }
   // Tokens for another service must leave the refresh available for rollover.
   for (const claims of [
     { iss: "https://other.example.org" },
