@@ -12,7 +12,8 @@ test("verified tenant and subject override caller labels on every operation", as
     audience: "actorport",
     jwksUri: "https://id.example.org/keys",
   };
-  const authorize = authorizer(c, async () => publicKey);
+  const settings = { ...c };
+  const authorize = authorizer(settings, async () => publicKey);
   const token = (props = {}) =>
     new SignJWT({
       tenant: "red",
@@ -79,7 +80,21 @@ test("verified tenant and subject override caller labels on every operation", as
 
   const result = await run(request);
   const retry = await token({ aud: [c.audience] });
-  assert.deepEqual(await run({ ...request, token: retry }), result);
+  // Configuration changes during verification must not relabel a retry.
+  const pending = run({ ...request, token: retry });
+  settings.issuer = "https://other.example.org";
+  settings.audience = "other-service";
+  settings.jwksUri = "https://other.example.org/keys";
+  assert.deepEqual(await pending, result);
+  for (const claims of [
+    { iss: settings.issuer },
+    { aud: settings.audience },
+    { iss: settings.issuer, aud: settings.audience },
+  ])
+    await assert.rejects(
+      run({ ...request, op: "history", token: await token(claims) }),
+      /Unauthorized/,
+    );
   const readAttempts = async (tenant) =>
     run({
       ...request,

@@ -23,7 +23,13 @@ export function checkIdentity(c: IdentityConfig) {
 function qualify(tenant: string, actor: string) {
   return validateId("tenant:" + tenant + "/" + actor);
 }
-export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
+export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
+  // Bind verification and caller hashing to the same settings as the key cache.
+  const c = {
+    issuer: config?.issuer,
+    audience: config?.audience,
+    jwksUri: config?.jwksUri,
+  };
   checkIdentity(c);
   const keys =
     key ??

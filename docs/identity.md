@@ -17,6 +17,8 @@ const runtime = new ActorPort(stack, "Actors", {
 
 The construct reads `issuer`, `audience` and `jwksUri` once and validates those values. Only those fields enter the worker's `ACTOR_IDENTITY` setting. Extra properties and custom `toJSON` methods are ignored. Before upgrading, compare the previous template's effective values with the new template. Resolve any differences before cutover. An issuer change affects caller digests and can cause retry conflicts. Review earlier templates and worker settings for unintended secrets.
 
+The worker captures all three settings when it creates the authorizer. Changing the input object later cannot change token checks or the caller digest of an in-flight retry. Signing keys can still rotate at the configured endpoint. Deploy a new worker configuration to change endpoints or audience. Existing records need no conversion.
+
 Omit `disposable` or set it to the boolean `false` for a retained stack. This branch rejects strings such as `"false"` before creating resources. Check JavaScript configuration and environment variables before upgrading. Earlier builds treated any nonempty string as true, which allowed a deployment without identity and selected deletion on teardown. Inspect the existing template before assuming that data is protected.
 
 The construct and worker reject empty or whitespace-only audience settings. They preserve the exact spelling of nonblank audiences. If an earlier stack used a blank audience, configure a dedicated value and issue matching tokens before cutover. The audience does not enter the caller digest.
