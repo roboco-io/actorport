@@ -166,6 +166,14 @@ test("verified tenant and subject override caller labels on every operation", as
     run({ ...history, token: await token({ tenant: "green" }) }),
     /History actor mismatch/,
   );
+  // A restore can also relabel a foreign entry to match its destination.
+  const relabeled = { ...result, actor: "tenant:gold/counter" };
+  assert.ok(await db.insert(relabeled.actor, { v0000000000000001: relabeled }));
+  await assert.rejects(
+    run({ ...history, token: await token({ tenant: "gold" }) }),
+    /Invalid history at version 1/,
+  );
+  assert.deepEqual(await db.list(relabeled.actor, "v"), [relabeled]);
   const first = await run(blue);
   const second = await run({ ...request, id: "2", command: 7 });
   assert.ok(await db.insert(first.actor, { v0000000000000002: second }));
