@@ -445,7 +445,15 @@ for (const field of ["outcome", "version"]) {
   });
 }
 
-for (const field of ["state", "command"]) {
+for (const field of [
+  "state",
+  "command",
+  "code",
+  "id",
+  "caller",
+  "attempt",
+  "time",
+]) {
   test(`restored entries require explicit ${field} even with a matching digest`, async (t) => {
     const { digest, history } = require("../dist");
     const db = new LocalStore(":memory:");

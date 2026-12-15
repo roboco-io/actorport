@@ -84,8 +84,16 @@ export function validateId(x: string) {
   return x;
 }
 
-function hasPayload(data: Omit<Entry, "hash">) {
-  return Object.hasOwn(data, "command") && Object.hasOwn(data, "state");
+function hasEntryFields(data: Omit<Entry, "hash">) {
+  return (
+    isId(data.code) &&
+    isId(data.id) &&
+    isId(data.caller) &&
+    isId(data.attempt) &&
+    isAttemptTime(data.time) &&
+    Object.hasOwn(data, "command") &&
+    Object.hasOwn(data, "state")
+  );
 }
 
 function checkStored(entry: Entry, actor: string) {
@@ -94,7 +102,7 @@ function checkStored(entry: Entry, actor: string) {
     data.actor === actor &&
       Number.isSafeInteger(data.version) &&
       data.version > 0 &&
-      hasPayload(data) &&
+      hasEntryFields(data) &&
       digest(data) === hash,
     "Stored entry integrity failure",
   );
@@ -287,7 +295,7 @@ export function inspect(entries: Entry[]) {
       data.actor === actor &&
         data.version === i + 1 &&
         data.previous === previous &&
-        hasPayload(data) &&
+        hasEntryFields(data) &&
         digest(data) === hash &&
         !ids.has(data.id),
       "Invalid history at version " + (i + 1),
