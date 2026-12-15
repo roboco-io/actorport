@@ -47,6 +47,15 @@ test("verified tenant and subject override caller labels on every operation", as
   for (const op of operations)
     await assert.rejects(run({ ...request, op, token: blank }), /Unauthorized/);
 
+  const malformed = await token({
+    permissions: [...operations.map((op) => op + ":counter"), null],
+  });
+  for (const op of operations)
+    await assert.rejects(
+      run({ ...request, token: malformed, op }),
+      /Unauthorized/,
+    );
+
   const shared = await token({
     aud: ["other-service", c.audience],
     permissions: ["call:counter", "history:counter", "attempts:counter"],

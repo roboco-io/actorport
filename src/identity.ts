@@ -57,6 +57,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         throw Error();
       if (
         !Array.isArray(permissions) ||
+        !permissions.every((grant) => typeof grant === "string") ||
         !permissions.includes(op + ":" + actor)
       )
         throw Error();
