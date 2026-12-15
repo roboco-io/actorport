@@ -51,6 +51,8 @@ For a fresh cutover, pause preview writes and resolve outstanding retries on the
 
 ### Check the source export
 
+The development worker checks every history entry against the requested actor ID, including the tenant prefix on retained stacks. If a restore put even one entry under the wrong actor, the entire read fails with `History actor mismatch`. Earlier workers could return those entries. Pause cutover, preserve the original rows and review prior exports for unintended disclosure. Check the partition mapping against independent records before resuming. This check cannot detect a rewritten actor field that matches the partition. Continue to verify the signed history. Native 0.1.0 records need no conversion.
+
 Preserve the checkpoint signature as the padded Base64 string emitted by `actorport sign`. Earlier builds could ignore trailing data after padding. The development verifier now rejects noncanonical signatures in both current and saved checkpoints. If an export tool changed the encoding, retrieve the original checkpoint from the independent witness before retrying. Native 0.1.0 checkpoints need no conversion.
 
 With writes paused, take the source actor ID from the migration plan. Obtain the latest trusted checkpoint independently. For each actor with committed history, run the development CLI offline.

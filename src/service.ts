@@ -14,8 +14,12 @@ export async function execute(db: Store, def: Actor<any, any>, input: any) {
       return checkEmpty(db, actor);
     case "call":
       return invoke(db, def, actor, id, command, caller);
-    case "history":
-      return db.list(actor, "v");
+    case "history": {
+      const entries = await db.list(actor, "v");
+      if (entries.some((entry) => entry?.actor !== actor))
+        throw Error("History actor mismatch");
+      return entries;
+    }
     case "attempts":
       return attempts(db, actor);
     default:

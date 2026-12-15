@@ -155,6 +155,28 @@ test("verified tenant and subject override caller labels on every operation", as
     { token: await token({ iss: "https://unauthorized.example" }) },
   ])
     await assert.rejects(run({ ...request, ...patch }), /Unauthorized/);
+
+  // A restore can place a valid transition under the wrong partition key.
+  const blue = { ...request, token: await token({ tenant: "blue" }) };
+  const history = { ...blue, op: "history" };
+  assert.ok(
+    await db.insert("tenant:green/counter", { v0000000000000001: result }),
+  );
+  await assert.rejects(
+    run({ ...history, token: await token({ tenant: "green" }) }),
+    /History actor mismatch/,
+  );
+  const first = await run(blue);
+  const second = await run({ ...request, id: "2", command: 7 });
+  assert.ok(await db.insert(first.actor, { v0000000000000002: second }));
+  await assert.rejects(run(history), /History actor mismatch/);
+  assert.deepEqual(await run(blue), first);
+  assert.deepEqual(await db.list(first.actor, "v"), [first, second]);
+  assert.deepEqual(await run({ ...request, op: "history" }), [result, second]);
+  assert.deepEqual((await readAttempts("blue")).map((a) => a.outcome).sort(), [
+    "committed",
+    "duplicate",
+  ]);
 });
 
 test("a warm worker refreshes signing keys without repeating a transition", async (t) => {
