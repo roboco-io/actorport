@@ -117,9 +117,12 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       )
         throw Error();
       const id = op === "call" ? validateId(input.id) : input.id;
-      const command = input.command;
+      let command = input.command;
       // Reject commands that cannot be hashed before starting a key refresh.
-      if (op === "call") canonical(command);
+      if (op === "call") {
+        canonical(command);
+        command = structuredClone(command);
+      }
       const required = op + ":" + actor;
       const { payload } = await jwtVerify(
         input.token,

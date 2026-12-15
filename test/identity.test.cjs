@@ -101,6 +101,11 @@ test("verified tenant and subject override caller labels on every operation", as
     [],
   );
 
+  const command = { add: [5] };
+  const verifying = authorize({ ...request, command });
+  command.add[0] = 9;
+  assert.deepEqual((await verifying).command, { add: [5] });
+
   const result = await run(request);
   const retry = await token({ aud: [c.audience] });
   // Configuration changes during verification must not relabel a retry.

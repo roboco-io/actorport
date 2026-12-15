@@ -246,6 +246,11 @@ export async function invoke<S, C>(
   validateId(def.version);
   const attempt = randomUUID(),
     time = new Date().toISOString();
+  // Validate before cloning so a class instance cannot become plain JSON.
+  if (command !== null && typeof command === "object") {
+    canonical(command);
+    command = structuredClone(command);
+  }
   const request = { actor, id, command, caller };
   const meta = { id, attempt, time, caller, requestHash: digest(request) };
   check(await db.insert(actor, { ["i" + attempt]: meta }), "Attempt collision");

@@ -19,6 +19,10 @@ The construct reads `issuer`, `audience` and `jwksUri` once and validates those 
 
 The worker captures all three settings when it creates the authorizer. Changing the input object later cannot change token checks or the caller digest of an in-flight retry. Signing keys can still rotate at the configured endpoint. Deploy a new worker configuration to change endpoints or audience. Existing records need no conversion.
 
+The development worker copies the JSON command before waiting for signing keys. The SDK also copies object and array commands before recording intake. If you reuse an input object while a call is pending, the original values determine the receipt, state and history. Retry with the original values. A changed payload under the same committed ID causes a conflict.
+
+Earlier builds could record a receipt for the original input and commit a later mutation. Before upgrading applications that reuse command objects, pause writes and run `checkReceipts` on each affected actor. Investigate mismatches against independent request logs before resuming. The change preserves 0.1.0 records and cannot repair existing mismatches.
+
 Omit `disposable` or set it to the boolean `false` for a retained stack. This branch rejects strings such as `"false"` before creating resources. Check JavaScript configuration and environment variables before upgrading. Earlier builds treated any nonempty string as true, which allowed a deployment without identity and selected deletion on teardown. Inspect the existing template before assuming that data is protected.
 
 For a disposable stack, omit `identity` or pass `undefined` only if you intend to allow unauthenticated invocation by clients with Lambda invoke access. Earlier development builds also treated `false`, `null`, `0` and an empty string as omitted. The construct now rejects these values before creating resources. Before upgrading, inspect the deployed worker for `ACTOR_IDENTITY`. If authentication was missing, pause traffic and review history and outstanding retries. Supplying valid identity settings selects a separate tenant table. Follow the fresh cutover procedure below.

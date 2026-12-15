@@ -618,3 +618,24 @@ test("cutover detects lost, misplaced and orphaned receipts before retry", async
   assert.deepEqual(await send("first"), first);
   assert.equal(replay(def, await history(db, "x")), 2);
 });
+
+test("invoke snapshots nested commands before intake", async (t) => {
+  const { attempts, checkReceipts, history } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const actor = { ...def, reduce: (state, command) => state + command.add[0] };
+  const send = (command) => invoke(db, actor, "x", "one", command, "alice");
+  const command = { add: [3] };
+  const pending = send(command);
+  command.add[0] = 9;
+  const first = await pending;
+  await checkReceipts(db, "x");
+  assert.equal(first.state, 3);
+  assert.deepEqual(await send({ add: [3] }), first);
+  await assert.rejects(send(command), /Command ID conflict/);
+  const entries = await history(db, "x");
+  assert.deepEqual(entries, [first]);
+  assert.equal(replay(actor, entries), 3);
+  const outcomes = (await attempts(db, "x")).map((a) => a.outcome);
+  assert.deepEqual(outcomes.sort(), ["committed", "conflict", "duplicate"]);
+});
