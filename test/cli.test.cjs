@@ -99,6 +99,19 @@ test("new users can create, recover, replay and verify offline", async (t) => {
       ),
     /Stale checkpoint/,
   );
+  // A misplaced saved checkpoint must not let a stale export pass.
+  assert.throws(
+    () =>
+      run(
+        "verify",
+        "../first.json",
+        "../prior.json",
+        "../key.public.pem",
+        "../initial.json",
+        "../proof.json",
+      ),
+    /Expected HISTORY CHECKPOINT PUBLIC_KEY/,
+  );
   const continuity = [
     "verify-continuity",
     ...verify.slice(1, 4),

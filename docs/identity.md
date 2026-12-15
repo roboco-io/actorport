@@ -117,6 +117,8 @@ The checkpoint covers history only. This check cannot prove that all unsuccessfu
 
 ## Check continuity between signed exports
 
+Before cutover, check scripts that append a saved checkpoint to `verify` after the attempts file. Earlier development builds silently ignored that checkpoint. The development CLI now rejects extra arguments. Run `verify-continuity` with the saved checkpoint **before** the attempts file and repeat any affected checks. Use `check-source` for the additional source actor and unresolved attempt checks. Existing exports need no conversion.
+
 A valid signature alone cannot distinguish an old export from a current one. Keep the highest verified checkpoint for each actor outside the exporting service. With this development build, compare a candidate export against that saved checkpoint using the same trusted public key.
 
 ```sh

@@ -92,15 +92,20 @@ async function main() {
       ),
     );
   }
-  if (op === "verify")
+  if (op === "verify") {
+    if (args.length !== 4 && args.length !== 5)
+      throw Error(
+        "Expected HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS]. Use verify-continuity for a saved checkpoint.",
+      );
     return print(
       verifyHistory(
         json(actor),
         json(arg),
         read(extra),
-        args.length > 4 ? json(args[4]) : undefined,
+        args.length === 5 ? json(args[4]) : undefined,
       ),
     );
+  }
   mkdirSync(".actorport", { recursive: true, mode: 0o700 });
   if (op === "deploy" || op === "destroy")
     return require("./deploy").deploy(op, args.slice(1));
