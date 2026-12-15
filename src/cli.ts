@@ -35,7 +35,7 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
@@ -55,10 +55,19 @@ async function main() {
   }
   if (op === "sign") return print(checkpoint(json(actor), read(arg)));
   if (op === "check-source") {
-    if (args.length !== 6)
-      throw Error("Expected ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS");
+    if (args.length !== 6 && args.length !== 7)
+      throw Error(
+        "Expected ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT]",
+      );
     return print(
-      checkSource(actor, json(arg), json(extra), read(args[4]), json(args[5])),
+      checkSource(
+        actor,
+        json(arg),
+        json(extra),
+        read(args[4]),
+        json(args[5]),
+        args.length === 7 ? json(args[6]) : undefined,
+      ),
     );
   }
   if (op === "reconcile") {

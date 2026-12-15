@@ -234,15 +234,20 @@ test("offline conflicts require a committed ID and a different request", async (
     );
 });
 test("offline continuity rejects signed rollbacks and replacement histories", async (t) => {
-  const { verifyContinuity } = require("../dist");
+  const { verifyContinuity, checkSource, attempts } = require("../dist");
   const db = new LocalStore(":memory:");
   t.after(() => db.close());
   const first = await invoke(db, def, "x", "one", 1, "a");
+  const initialLogs = await attempts(db, "x");
   const rows = [first, await invoke(db, def, "x", "two", 2, "a")];
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const sign = (entries) => checkpoint(entries, privateKey);
   const prior = sign([first]);
   const latest = sign(rows);
+  assert.throws(
+    () => checkSource("x", [first], prior, publicKey, initialLogs, latest),
+    /Stale checkpoint/,
+  );
   assert.deepEqual(verifyHistory([first], prior, publicKey), inspect([first]));
   assert.throws(
     () => verifyContinuity([first], prior, publicKey, latest),
@@ -258,6 +263,11 @@ test("offline continuity rejects signed rollbacks and replacement histories", as
   const fork = [await invoke(other, def, "x", "one", 9, "a")];
   for (const id of ["two", "three"])
     fork.push(await invoke(other, def, "x", id, 2, "a"));
+  const forkLogs = await attempts(other, "x");
+  assert.throws(
+    () => checkSource("x", fork, sign(fork), publicKey, forkLogs, prior),
+    /Checkpoint mismatch/,
+  );
   for (const candidate of [fork.slice(0, 1), fork])
     assert.throws(
       () => verifyContinuity(candidate, sign(candidate), publicKey, prior),

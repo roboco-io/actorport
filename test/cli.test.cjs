@@ -81,6 +81,24 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     path.join(root, "prior.json"),
     run("sign", "../first.json", "../key.private.pem"),
   );
+  assert.equal(invoke(...source, "../prior.json").version, 5);
+  fs.writeFileSync(
+    path.join(root, "initial.json"),
+    JSON.stringify(logs.filter((log) => log.attempt === first.attempt)),
+  );
+  assert.throws(
+    () =>
+      run(
+        "check-source",
+        "x",
+        "../first.json",
+        "../prior.json",
+        "../key.public.pem",
+        "../initial.json",
+        "../proof.json",
+      ),
+    /Stale checkpoint/,
+  );
   const continuity = [
     "verify-continuity",
     ...verify.slice(1, 4),

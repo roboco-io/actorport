@@ -253,9 +253,17 @@ export function verifyContinuity(
   records?: unknown,
 ) {
   const head = verifyHistory(entries, proof, publicKey, records);
-  check(head.version >= trusted.version, "Stale checkpoint");
-  verifyHistory(entries.slice(0, trusted.version), trusted, publicKey);
+  checkPrefix(entries, trusted, publicKey);
   return head;
+}
+
+function checkPrefix(
+  entries: Entry[],
+  trusted: ReturnType<typeof checkpoint>,
+  publicKey: string,
+) {
+  check(entries.length >= trusted.version, "Stale checkpoint");
+  verifyHistory(entries.slice(0, trusted.version), trusted, publicKey);
 }
 
 function isRequestHash(value: unknown) {
@@ -304,6 +312,7 @@ export function checkSource(
   proof: ReturnType<typeof checkpoint>,
   publicKey: string,
   records: unknown,
+  trusted?: ReturnType<typeof checkpoint>,
 ) {
   validateId(actor);
   const { head, unresolved } = reconcileAttempts(
@@ -313,6 +322,7 @@ export function checkSource(
     records,
   );
   check(head.actor === actor, "Source actor mismatch");
+  if (trusted !== undefined) checkPrefix(entries, trusted, publicKey);
   check(!unresolved.length, "Unresolved source attempts");
   return head;
 }

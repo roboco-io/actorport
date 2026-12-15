@@ -47,6 +47,8 @@ actorport check-source counter history.json checkpoint.json witness.public.pem a
 
 The SDK equivalent is `checkSource(actor, entries, proof, publicKey, records)`. It verifies the signed history and attempt links, requires the expected source ID and returns the verified head only if the export contains no unresolved attempts. A valid export for another actor fails even when both actors share a signing key.
 
+If you have a saved checkpoint for this actor under the same signing key, append its path after `attempts.json` or pass the checkpoint as the sixth SDK argument. The check accepts the same head or a signed extension. It rejects a stale export or a changed prefix. Without this argument, the check cannot detect a rollback to an earlier signed history. Always obtain the latest checkpoint independently. A saved checkpoint cannot reveal later writes.
+
 On `Unresolved source attempts`, stop and run [reconciliation](#reconcile-interrupted-commands-offline). A successful retry leaves the interrupted intake open. Preserve the records and review the interruption independently before deciding whether to proceed. This check cannot close attempts, prove export completeness or detect pending client retries. Archived 0.1.0 exports work without conversion, but they lack intake records. Check independent request logs for interruptions. The published CLI lacks this command.
 
 ### Check a fresh destination
