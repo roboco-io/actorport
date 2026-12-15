@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { digest, validateId } from "./index";
 
@@ -42,13 +43,12 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
   const resolveKey: JWTVerifyGetKey = (header, token) => {
     if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
     // The decoder also accepts padding and non-URL characters.
-    for (const part of [token.protected, token.payload, token.signature]) {
-      if (
-        typeof part !== "string" ||
-        !part ||
-        Buffer.from(part, "base64url").toString("base64url") !== part
-      )
-        throw Error();
+    for (const field of ["protected", "payload", "signature"] as const) {
+      const part = token[field];
+      if (typeof part !== "string" || !part) throw Error();
+      const bytes = Buffer.from(part, "base64url");
+      if (bytes.toString("base64url") !== part) throw Error();
+      if (field !== "signature" && !isUtf8(bytes)) throw Error();
     }
     return keys(header, token);
   };

@@ -236,6 +236,15 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
     for (const op of ["call", "history", "attempts", "check-empty"])
       await assert.rejects(run({ token }, op), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
+  // Canonical base64url can still carry malformed UTF-8 in the claims.
+  const bytes = Buffer.from(payload, "base64url");
+  const offset = bytes.indexOf("alice");
+  assert.ok(offset >= 0);
+  bytes[offset] = 0xff;
+  const invalid = header + "." + bytes.toString("base64url") + "." + signature;
+  for (const op of ["call", "history", "attempts", "check-empty"])
+    await assert.rejects(run({ token: invalid }, op), /Unauthorized/);
+  assert.equal(fetchKeys.mock.callCount(), 1);
   // A blank ID just before publication must not restart the cooldown.
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
