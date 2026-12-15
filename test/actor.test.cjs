@@ -153,6 +153,18 @@ test("offline verification requires exactly one matching commit per transition",
   const verify = (records) => verifyHistory(rows, proof, publicKey, records);
   assert.deepEqual(verify(logs.toReversed()), inspect(rows));
   const retry = logs.find((a) => a.outcome === "duplicate");
+  for (const outcome of [
+    "duplicate",
+    "conflict",
+    "rejected",
+    "contention",
+    "unresolved",
+  ]) {
+    const changed = logs.map((a) =>
+      a === retry ? { ...a, outcome, version: 1 } : a,
+    );
+    assert.throws(() => verify(changed), /Unexpected attempt version/);
+  }
   for (const outcome of ["duplicated", undefined, ["duplicate"]]) {
     const changed = logs.map((a) => (a === retry ? { ...a, outcome } : a));
     assert.throws(() => verify(changed), /Unknown attempt outcome/);

@@ -322,7 +322,10 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       ].includes(record.outcome),
       "Unknown attempt outcome",
     );
-    if (record.outcome !== "committed") continue;
+    if (record.outcome !== "committed") {
+      check(!Object.hasOwn(record, "version"), "Unexpected attempt version");
+      continue;
+    }
     const { version } = record;
     check(
       Number.isSafeInteger(version) &&

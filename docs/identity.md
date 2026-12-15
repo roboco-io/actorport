@@ -83,6 +83,8 @@ The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each
 
 When you supply attempts, `verify`, `verify-continuity` and `reconcile` accept only `committed`, `duplicate`, `conflict`, `contention`, `rejected` and `unresolved` outcomes. Earlier development verifiers could skip an unrecognized retry outcome. On `Unknown attempt outcome`, pause cutover, check the exporter version and collect a fresh export. Preserve the original records. A recognized outcome alone does not prove that the label is accurate.
 
+Only a `committed` attempt carries a `version` field. A retry returns the original version in its receipt, but its `duplicate` attempt has no version. Earlier development verifiers ignored extra versions on other outcomes. On `Unexpected attempt version`, pause cutover and compare the export with the original attempt records. Check whether the exporter copied receipt fields into attempts. Preserve the original records. Native 0.1.0 exports need no conversion.
+
 Before cutover, stop on `Duplicate attempt mismatch`. Check that the exports cover the same actor and interval. Compare the retry with independent request logs. A matching duplicate shows consistency with a committed request. It cannot prove that a retry occurred.
 
 A `conflict` means that the command ID already committed with a different request. The verifier requires that ID in the signed history and a valid SHA-256 request digest that differs from the committed digest. Changing the caller or payload can cause a conflict. On `Conflict attempt mismatch`, pause cutover and compare the exports with independent request logs. A different digest alone cannot establish what the caller submitted. Archived 0.1.0 records need no conversion.
