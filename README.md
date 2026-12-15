@@ -87,6 +87,12 @@ The first deployment fixes the memory size in MiB for this stack. Keep `.actorpo
 
 For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and instantiate `new ActorPort(stack, 'Actors', { entry: 'actor.ts', memoryMiB: 2048 })`. The construct retains the table and logs by default. Grant clients access with `runtime.worker.grantInvoke(principal)`. The Lambda accepts JSON such as `{"op":"call","actor":"counter","id":"request-1","command":{"add":3},"caller":"demo"}`.
 
+## Community
+
+[Ask a question](https://github.com/roboco-io/actorport/discussions) · [Open an issue](https://github.com/roboco-io/actorport/issues/new/choose) · [View milestones](https://github.com/roboco-io/actorport/milestones)
+
+Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). [Report security concerns privately](SECURITY.md).
+
 ## Development
 
 Run `npm ci` and `npm test` from the checkout. Use `npm pack` to build an installable archive. The [engineering guide](AGENTS.md) covers pstack workflows. See the [Histrio review](research/histrio/README.md) and [commit safety model](spec/README.md) for research and proposed acceptance tests. The model includes recipient work that this release does not implement.
