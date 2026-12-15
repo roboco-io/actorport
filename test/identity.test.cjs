@@ -1,3 +1,4 @@
+const { sign } = require("node:crypto");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { exportJWK, generateKeyPair, SignJWT } = require("jose");
@@ -47,6 +48,28 @@ test("verified tenant and subject override caller labels on every operation", as
   });
   for (const op of operations)
     await assert.rejects(run({ ...request, op, token: blank }), /Unauthorized/);
+
+  // JSON numbers can overflow to infinity even in a signed token.
+  const [header, payload] = request.token.split(".");
+  const claims = JSON.parse(Buffer.from(payload, "base64url"));
+  for (const dates of [
+    { exp: JSON.rawJSON("1e400") },
+    { nbf: JSON.rawJSON("-1e400") },
+  ]) {
+    const raw = JSON.stringify({
+      ...claims,
+      ...dates,
+      permissions: operations.map((op) => op + ":counter"),
+    });
+    const data = header + "." + Buffer.from(raw).toString("base64url");
+    const signature = sign("sha256", Buffer.from(data), privateKey);
+    const overflow = data + "." + signature.toString("base64url");
+    for (const op of operations)
+      await assert.rejects(
+        run({ ...request, op, token: overflow }),
+        /Unauthorized/,
+      );
+  }
 
   const malformed = await token({
     permissions: [...operations.map((op) => op + ":counter"), null],
@@ -251,6 +274,14 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
     const token = `${header}.${encoded}.${signature}`;
     for (const op of ["call", "history", "attempts", "check-empty"])
       await assert.rejects(run({ token }, op), /Unauthorized/);
+    assert.equal(fetchKeys.mock.callCount(), 1);
+  }
+  const dates = JSON.parse(Buffer.from(payload, "base64url"));
+  for (const field of ["iat", "exp", "nbf"]) {
+    const raw = JSON.stringify({ ...dates, [field]: JSON.rawJSON("1e400") });
+    const encoded = Buffer.from(raw).toString("base64url");
+    const token = `${header}.${encoded}.${signature}`;
+    await assert.rejects(run({ token }), /Unauthorized/);
     assert.equal(fetchKeys.mock.callCount(), 1);
   }
   // A blank ID just before publication must not restart the cooldown.

@@ -53,7 +53,15 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       if (field === "payload") {
         // Check shape only. Authorization uses jwtVerify's verified claims.
         const claims = JSON.parse(decoder.decode(bytes));
-        if (!claims || typeof claims !== "object" || Array.isArray(claims))
+        // JSON.parse can turn large exponents into infinite timestamps.
+        if (
+          !claims ||
+          typeof claims !== "object" ||
+          Array.isArray(claims) ||
+          !Number.isFinite(claims.iat) ||
+          !Number.isFinite(claims.exp) ||
+          ("nbf" in claims && !Number.isFinite(claims.nbf))
+        )
           throw Error();
       }
     }
