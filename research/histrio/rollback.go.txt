@@ -1,0 +1,73 @@
+package domain
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+)
+
+type counterProbe struct{ Value int }
+
+func (*counterProbe) GetId() ActorId { return ActorId{} }
+func (*counterProbe) SetId(ActorId)  {}
+func (x *counterProbe) ReceiveMessage(m Message) error {
+	x.Value++
+	if m == "fail" {
+		return errors.New("injected")
+	}
+	return nil
+}
+
+type storeProbe struct{ fail bool }
+
+func (*storeProbe) FetchState(ActorId) (string, string, error) { return "{}", "probe", nil }
+func (s *storeProbe) ExecuteTransaction(ActorId, string, map[CollectionId][]QueryableItem, []Actor, ActorMessage, []Outbox, string) error {
+	if s.fail {
+		s.fail = false
+		return errors.New("injected")
+	}
+	return nil
+}
+func setupProbe(content string, fail bool) *ActorManagerImpl {
+	l := NewEntityLoader()
+	l.RegisterType("probe", reflect.TypeOf(counterProbe{}))
+	m := NewActorManager(ActorId{}, "probe", &storeProbe{fail}, l, ExecutionContext{})
+	m.inbox.PushBack(ActorMessage{Id: MessageIdentifier{UniqueTimestamp: "first"}, Content: content})
+	return m
+}
+func TestProbeHappy(t *testing.T) {
+	m := setupProbe("ok", false)
+	if _, err := m.PrepareMessageProcessing(); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.CommitMessageProcessing(); err != nil {
+		t.Fatal(err)
+	}
+	if !m.IsQueueEmpty() || m.actor.(*counterProbe).Value != 1 {
+		t.Fatal("expected one increment")
+	}
+}
+func TestProbeReceiveError(t *testing.T) {
+	m := setupProbe("fail", false)
+	if _, err := m.PrepareMessageProcessing(); err == nil {
+		t.Fatal("expected handler error")
+	}
+	if got := m.inbox.Peek().Id.UniqueTimestamp; got != "first" {
+		t.Errorf("requeued ID=%q, want first", got)
+	}
+}
+func TestProbeRetryCommit(t *testing.T) {
+	m := setupProbe("ok", true)
+	if _, err := m.PrepareMessageProcessing(); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.CommitMessageProcessing(); err == nil {
+		t.Fatal("expected error")
+	}
+	if err := m.CommitMessageProcessing(); err != nil {
+		t.Fatal(err)
+	}
+	if !m.IsQueueEmpty() || m.actor.(*counterProbe).Value != 1 {
+		t.Errorf("queue=%d, memory=%d, lastCommitted=%s", m.GetQueueSize(), m.actor.(*counterProbe).Value, m.lastCommittedState)
+	}
+}

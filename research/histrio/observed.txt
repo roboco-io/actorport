@@ -1,0 +1,27 @@
+=== RUN   TestProbeActivate
+    probe_test.go:25: AddTask err=<nil>, reported active=false
+2026/12/15 10:20:53 could not add task: injected
+    probe_test.go:25: AddTask err=injected, reported active=true
+--- FAIL: TestProbeActivate (0.00s)
+=== RUN   TestProbeReopen
+    probe_test.go:45: on reopen: [], want {a/b}
+--- FAIL: TestProbeReopen (0.00s)
+FAIL
+FAIL	main/worker/infrastructure	0.463s
+=== RUN   TestProbeTransaction
+    probe_test.go:42: [Put ActorInbox Delete ActorInbox Update ActorState]
+    probe_test.go:51: no ActorTask write in transaction
+--- FAIL: TestProbeTransaction (0.00s)
+FAIL
+FAIL	main/worker/dyndao	1.309s
+=== RUN   TestProbeHappy
+--- PASS: TestProbeHappy (0.00s)
+=== RUN   TestProbeReceiveError
+    probe_test.go:56: requeued ID="", want first
+--- FAIL: TestProbeReceiveError (0.00s)
+=== RUN   TestProbeRetryCommit
+    probe_test.go:71: queue=1, memory=0, lastCommitted={"Value":1}
+--- FAIL: TestProbeRetryCommit (0.00s)
+FAIL
+FAIL	main/worker/domain	0.882s
+FAIL

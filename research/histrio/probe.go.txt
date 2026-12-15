@@ -1,0 +1,47 @@
+package infrastructure
+
+import (
+	"errors"
+	"main/worker/domain"
+	"main/worker/storageimpl"
+	"testing"
+	"time"
+)
+
+type probeDAO struct {
+	domain.TaskDao
+	err error
+}
+
+func (p probeDAO) GetTaskStatus(domain.PhysicalPartitionId) (domain.TaskStatus, error) {
+	return domain.TaskStatus{IsActorPassivated: true}, nil
+}
+func (p probeDAO) AddTask(domain.PhysicalPartitionId, time.Time) error { return p.err }
+
+func TestProbeActivate(t *testing.T) {
+	for _, e := range []error{nil, errors.New("injected")} {
+		got := tryActivatePhyPartitionIfPassivated(domain.PhysicalPartitionId{}, probeDAO{err: e})
+		if got != (e == nil) {
+			t.Errorf("AddTask err=%v, reported active=%t", e, got)
+		}
+	}
+}
+func TestProbeReopen(t *testing.T) {
+	t.Setenv("WORKER_DATA", t.TempDir())
+	s := storageimpl.NewLoggedNotificationStorage("w", "0")
+	n := domain.Notification{PhyPartitionId: domain.PhysicalPartitionId{PartitionName: "a", PhysicalPartitionName: "b"}}
+	if err := s.AddNotification(n); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.GetAllNotifications()) != 1 {
+		t.Fatal("setup")
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	r := storageimpl.NewLoggedNotificationStorage("w", "0")
+	defer r.Close()
+	if got := r.GetAllNotifications(); len(got) != 1 || got[0] != n {
+		t.Errorf("on reopen: %v, want %v", got, n)
+	}
+}

@@ -1,0 +1,52 @@
+package dyndao
+
+import (
+	"encoding/json"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"io"
+	"main/worker/domain"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+type capture struct{ tables []string }
+
+func (c *capture) Do(req *http.Request) (*http.Response, error) {
+	defer req.Body.Close()
+	var body struct {
+		TransactItems []map[string]struct{ TableName string }
+	}
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+		return nil, err
+	}
+	for _, op := range body.TransactItems {
+		for kind, item := range op {
+			c.tables = append(c.tables, kind+" "+item.TableName)
+		}
+	}
+	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+}
+func TestProbeTransaction(t *testing.T) {
+	c := new(capture)
+	client := dynamodb.NewFromConfig(aws.Config{Region: "ap-northeast-2", Credentials: aws.AnonymousCredentials{}, HTTPClient: c})
+	dao := NewDynActorManagerDao(client, "w")
+	a := domain.ActorId{InstanceId: "a", PhyPartitionId: domain.PhysicalPartitionId{PartitionName: "p", PhysicalPartitionName: "1"}}
+	b := domain.ActorId{InstanceId: "b", PhyPartitionId: domain.PhysicalPartitionId{PartitionName: "p", PhysicalPartitionName: "2"}}
+	in := domain.ActorMessage{Id: domain.MessageIdentifier{ActorId: a, UniqueTimestamp: "123"}}
+	out := domain.Outbox{DestinationId: b.PhyPartitionId, Messages: []domain.MessageWithDestination{{ActorId: b, Payload: "hello"}}}
+	if err := dao.ExecuteTransaction(a, "{}", nil, nil, in, []domain.Outbox{out}, "probe"); err != nil {
+		t.Fatal(err)
+	}
+	t.Log(c.tables)
+	if len(c.tables) < 3 {
+		t.Fatal("incomplete capture")
+	}
+	for _, s := range c.tables {
+		if s == "Update ActorTask" || s == "Put ActorTask" {
+			return
+		}
+	}
+	t.Error("no ActorTask write in transaction")
+}
