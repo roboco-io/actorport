@@ -47,7 +47,7 @@ Retained stacks enable deletion protection and point-in-time recovery. Test the 
 
 ## Rotate signing keys
 
-Before upgrading, configure the issuer to include a distinct key ID (`kid`) in each public key and the matching protected JWT header. Earlier development workers could accept a token without a key ID when only one key matched. Adding a second key could then interrupt access. This build rejects missing, non-string and blank header IDs for calls and reads, even with one key. Replace affected tokens before cutover. Rejection creates no attempt. The key ID does not enter the caller digest or change stored records.
+Before upgrading, configure the issuer to include a distinct key ID (`kid`) in each public key and the matching protected JWT header. Earlier development workers could accept a token without a key ID when only one key matched. Adding a second key could then interrupt access. This build rejects missing, non-string and blank header IDs for calls, reads and cutover checks, even with one key. The worker checks the header ID before looking up a key. A missing, non-string or blank ID cannot start the 30-second refresh cooldown just before the issuer publishes a new key. A nonblank unknown ID can still trigger a refresh. Replace affected tokens before cutover. Rejection creates no attempt. The key ID does not enter the caller digest or change stored records.
 
 Publish the new public key alongside the old one. Allow for issuer propagation and a 30-second cooldown before switching signers. During the cooldown after a successful fetch, a warm worker rejects an unknown key ID. After the cooldown, an unknown key ID triggers a refresh. Keep both keys available until tokens from the previous signer expire.
 

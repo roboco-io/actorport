@@ -25,17 +25,20 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
       cooldownDuration: 30_000,
       cacheMaxAge: 600_000,
     });
+  // Invalid IDs must not populate the JWKS cache or start its cooldown.
+  const resolveKey: JWTVerifyGetKey = (header, token) => {
+    if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
+    return keys(header, token);
+  };
   return async (input: any) => {
     try {
-      const { payload, protectedHeader } = await jwtVerify(input.token, keys, {
+      const { payload } = await jwtVerify(input.token, resolveKey, {
         issuer: c.issuer,
         audience: c.audience,
         algorithms: ["RS256"],
         requiredClaims: ["exp", "sub", "iat", "tenant"],
         maxTokenAge: "1h",
       });
-      const { kid } = protectedHeader;
-      if (typeof kid !== "string" || !kid.trim()) throw Error();
       // jwtVerify checks membership. Require a dedicated audience as well.
       if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw Error();
       const actor = validateId(input.actor);

@@ -109,7 +109,7 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
         iss: config.issuer,
         aud: config.audience,
         exp: Math.floor(now / 1000) + 1800,
-        permissions: ["call:x", "history:x", "attempts:x"],
+        permissions: ["call:x", "history:x", "attempts:x", "check-empty:x"],
       })
         .setProtectedHeader({ alg: "RS256", kid: headerKid })
         .setIssuedAt()
@@ -142,19 +142,23 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   // A lone matching RSA key must not make a missing key ID work until rollover.
   for (const kid of [undefined, null, 42, "", " "]) {
     const token = await old.sign(kid);
-    for (const op of ["call", "history", "attempts"])
+    for (const op of ["call", "history", "attempts", "check-empty"])
       await assert.rejects(run({ token }, op), /Unauthorized/);
   }
+  assert.equal(fetchKeys.mock.callCount(), 0);
   assert.deepEqual(await run(old, "history"), []);
   assert.deepEqual(await run(old, "attempts"), []);
 
   const first = await run(old);
   assert.equal(first.state, 5);
-  keys = [old.jwk, next.jwk];
   elapsed = 29_999;
   await assert.rejects(run(next), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   elapsed = 30_000;
+  // A blank ID just before publication must not restart the cooldown.
+  await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
+  assert.equal(fetchKeys.mock.callCount(), 1);
+  keys = [old.jwk, next.jwk];
   assert.deepEqual(await run(next), first);
   assert.equal(fetchKeys.mock.callCount(), 2);
 
