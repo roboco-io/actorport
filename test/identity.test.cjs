@@ -324,6 +324,9 @@ test("retained identity requires one issuer and one JWKS URL as strings", () => 
     { issuer: [config.issuer, "https://two.example"] },
     { jwksUri: [config.jwksUri] },
     { jwksUri: "https:///keys" },
+    { issuer: "https://one.example#" },
+    { jwksUri: "https://@one.example/keys" },
+    { issuer: "https://:@one.example" },
     { issuer: "https:one.example" },
     { jwksUri: "https:/one.example/keys" },
     { issuer: "https://\\one.example" },
@@ -333,6 +336,9 @@ test("retained identity requires one issuer and one JWKS URL as strings", () => 
       () => authorizer({ ...config, ...patch }),
       /HTTPS identity endpoints/,
     );
+  assert.doesNotThrow(() =>
+    authorizer({ ...config, jwksUri: "https://one.example/@keys?key=%23" }),
+  );
 });
 
 test("cutover checks only the authorized tenant and leaves both stores intact", async (t) => {
