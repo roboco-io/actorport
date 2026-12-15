@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { generateKeyPairSync } from "node:crypto";
 import { userInfo } from "node:os";
 import {
+  canonical,
   checkSource,
   inspect,
   verifyHistory,
@@ -126,6 +127,8 @@ async function main() {
   };
   let result;
   if (aws) {
+    // JSON.stringify would silently send overflowing numbers as null.
+    if (op === "call") canonical(request.command);
     const { LambdaClient, InvokeCommand } = require("@aws-sdk/client-lambda");
     const { stack, region } = json(".actorport/stack.json");
     const fn = json(".actorport/outputs.json")[stack].Worker;

@@ -138,3 +138,17 @@ test("new users can create, recover, replay and verify offline", async (t) => {
   assert.throws(() => run(...source), /Missing committed attempt/);
   assert.throws(() => run(...verify), /Missing committed attempt/);
 });
+
+test("AWS calls reject overflowing numbers before loading the stack", (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "ap-aws-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const call = (command) =>
+    execFileSync(process.execPath, [cli, "--aws", "call", "x", "a", command], {
+      cwd,
+      stdio: "pipe",
+    });
+  for (const command of ["1e400", '{"items":[-1e400]}'])
+    assert.throws(() => call(command), /Only finite JSON data is supported/);
+  // A real null and a finite exponent still reach the missing stack file.
+  assert.throws(() => call('{"items":[null,1e300]}'), /stack\.json/);
+});
