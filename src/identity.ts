@@ -17,7 +17,12 @@ export function checkIdentity(c: IdentityConfig) {
 }
 export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
   checkIdentity(c);
-  const keys = key ?? createRemoteJWKSet(new URL(c.jwksUri));
+  const keys =
+    key ??
+    createRemoteJWKSet(new URL(c.jwksUri), {
+      cooldownDuration: 30_000,
+      cacheMaxAge: 600_000,
+    });
   return async (input: any) => {
     try {
       const { payload } = await jwtVerify(input.token, keys, {

@@ -19,7 +19,17 @@ Grant only the required clients permission to invoke the Lambda. Include the sig
 
 The worker takes the tenant and subject from verified claims and ignores caller and tenant fields supplied separately. It qualifies the actor ID with the tenant and stores a digest of issuer, tenant and subject as the caller. Retain the identity mapping in the identity system. The identity-enabled construct creates a separate TenantHistory table. Migrate into a new stack and preserve the legacy data before changing traffic. A legacy unqualified ID can collide with a qualified ID, so never switch an existing preview table to shared access in place.
 
-Retained stacks enable deletion protection and point-in-time recovery. Test the restore procedure before accepting live data. Current tests cover signed tokens with local keys, authorization decisions and the synthesized template. Remote key rotation and deployed identity integration remain unverified.
+Retained stacks enable deletion protection and point-in-time recovery. Test the restore procedure before accepting live data. Local tests cover signed tokens, authorization decisions and the synthesized template. Deployed identity integration and live issuer rotation remain unverified.
+
+## Rotate signing keys
+
+Assign each key a distinct JWT key ID (`kid`). Publish the new public key alongside the old one. Allow for issuer propagation and a 30-second cooldown before switching signers. During the cooldown after a successful fetch, a warm worker rejects an unknown key ID. After the cooldown, an unknown key ID triggers a refresh. Keep both keys available until tokens from the previous signer expire.
+
+Each worker caches the key set for up to 10 minutes after a successful fetch. Removing a key does not immediately revoke access. A worker can still accept valid tokens signed with that key until it refreshes. Once the cache expires, a failed fetch denies the request. Retry with the same issuer, tenant, subject, actor, command ID and payload to retrieve the original result.
+
+The local rollover test uses generated RSA keys, a controlled clock and in-process JWKS responses. It checks the worker authorizer and SQLite command path without contacting an issuer.
+
+## Attempt records
 
 After identifier validation, the runtime inserts an intake record before calling the reducer. An outcome record with the same attempt ID closes that attempt. The attempts API merges both sets and reports an unmatched intake as unresolved. A retry has a new attempt ID even when it returns the original committed result. A worker can still be active at query time. Check the command receipt before taking recovery action. Earlier versions only wrote outcomes and these remain readable. This path excludes unauthorized calls and malformed requests. Intake records still need independent retention.
 
