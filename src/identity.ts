@@ -2,6 +2,8 @@ import { isUtf8 } from "node:buffer";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { digest, validateId } from "./index";
 
+const maxTokenAgeSeconds = 3600;
+
 export type IdentityConfig = {
   issuer: string;
   audience: string;
@@ -72,6 +74,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         if (field === "payload") {
           // Unverified claims can only reject a request, never authorize it.
           const claims = JSON.parse(decoder.decode(bytes));
+          const now = Math.floor(Date.now() / 1000);
           // JSON.parse can turn large exponents into infinite timestamps.
           if (
             !claims ||
@@ -82,7 +85,11 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
             !hasGrant(claims.permissions, required) ||
             !Number.isFinite(claims.iat) ||
             !Number.isFinite(claims.exp) ||
-            ("nbf" in claims && !Number.isFinite(claims.nbf))
+            claims.exp <= now ||
+            claims.iat > now ||
+            now - claims.iat > maxTokenAgeSeconds ||
+            ("nbf" in claims &&
+              (!Number.isFinite(claims.nbf) || claims.nbf > now))
           )
             throw Error();
           qualifyPrincipal(claims.tenant, claims.sub, actor);
@@ -111,7 +118,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
           audience: c.audience,
           algorithms: ["RS256"],
           requiredClaims: ["exp", "sub", "iat", "tenant"],
-          maxTokenAge: "1h",
+          maxTokenAge: maxTokenAgeSeconds,
         },
       );
       // jwtVerify checks membership. Require a dedicated audience as well.

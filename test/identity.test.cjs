@@ -174,12 +174,12 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
         sub: "alice",
         iss: config.issuer,
         aud: config.audience,
+        iat: Math.floor(now / 1000),
         exp: Math.floor(now / 1000) + 1800,
         permissions: ["call:x", "history:x", "attempts:x", "check-empty:x"],
         ...overrides,
       })
         .setProtectedHeader({ alg: "RS256", kid: headerKid })
-        .setIssuedAt()
         .sign(privateKey);
     return {
       sign,
@@ -243,6 +243,19 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run(next), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   elapsed = 30_000;
+  // Tokens outside their validity window must leave the refresh available.
+  const seconds = Math.floor(now / 1000);
+  for (const claims of [
+    { exp: seconds },
+    { nbf: seconds + 900 },
+    { iat: seconds + 900 },
+    { iat: seconds - 3601 },
+  ]) {
+    const token = await next.sign("next", claims);
+    for (const op of ["call", "history", "attempts", "check-empty"])
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+    assert.equal(fetchKeys.mock.callCount(), 1);
+  }
   // Grants for another actor or operation must not consume the refresh.
   for (const op of ["call", "history", "attempts", "check-empty"]) {
     for (const permissions of [
