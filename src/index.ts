@@ -273,17 +273,6 @@ export function reconcileAttempts(
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const unresolved = [];
   for (const record of records) {
-    check(
-      [
-        "committed",
-        "duplicate",
-        "conflict",
-        "contention",
-        "rejected",
-        "unresolved",
-      ].includes(record.outcome),
-      "Unknown attempt outcome",
-    );
     if (record.outcome !== "unresolved") continue;
     const id = validateId(record.id);
     const attempt = validateId(record.attempt);
@@ -322,6 +311,17 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       "Invalid or duplicate attempt ID",
     );
     seen.add(record.attempt);
+    check(
+      [
+        "committed",
+        "duplicate",
+        "conflict",
+        "contention",
+        "rejected",
+        "unresolved",
+      ].includes(record.outcome),
+      "Unknown attempt outcome",
+    );
     if (record.outcome !== "committed") continue;
     const { version } = record;
     check(

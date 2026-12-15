@@ -81,6 +81,8 @@ actorport verify history.json checkpoint.json witness.public.pem attempts.json
 
 The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each signed history version must have exactly one committed outcome with the same attempt ID, command ID, caller, time and request digest. Attempt IDs must be unique. Each duplicate outcome must have its own attempt ID and match a committed command by ID, caller and request digest. The verifier accepts attempts in any order. Archived 0.1.0 outcomes need no intake records.
 
+When you supply attempts, `verify`, `verify-continuity` and `reconcile` accept only `committed`, `duplicate`, `conflict`, `contention`, `rejected` and `unresolved` outcomes. Earlier development verifiers could skip an unrecognized retry outcome. On `Unknown attempt outcome`, pause cutover, check the exporter version and collect a fresh export. Preserve the original records. A recognized outcome alone does not prove that the label is accurate.
+
 Before cutover, stop on `Duplicate attempt mismatch`. Check that the exports cover the same actor and interval. Compare the retry with independent request logs. A matching duplicate shows consistency with a committed request. It cannot prove that a retry occurred.
 
 A `conflict` means that the command ID already committed with a different request. The verifier requires that ID in the signed history and a valid SHA-256 request digest that differs from the committed digest. Changing the caller or payload can cause a conflict. On `Conflict attempt mismatch`, pause cutover and compare the exports with independent request logs. A different digest alone cannot establish what the caller submitted. Archived 0.1.0 records need no conversion.
