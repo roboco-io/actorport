@@ -339,6 +339,7 @@ export function inspect(entries: Entry[]) {
   const actor = validateId(entries[0].actor);
   let previous = "";
   const ids = new Set<string>();
+  const attemptIds = new Set<string>();
   for (const [i, { hash, ...data }] of entries.entries()) {
     check(
       data.actor === actor &&
@@ -346,10 +347,12 @@ export function inspect(entries: Entry[]) {
         data.previous === previous &&
         hasEntryFields(data) &&
         digest(data) === hash &&
-        !ids.has(data.id),
+        !ids.has(data.id) &&
+        !attemptIds.has(data.attempt),
       "Invalid history at version " + (i + 1),
     );
     ids.add(data.id);
+    attemptIds.add(data.attempt);
     previous = hash;
   }
   return { actor, version: entries.length, hash: previous };

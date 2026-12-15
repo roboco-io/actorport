@@ -55,6 +55,10 @@ For a fresh cutover, pause preview writes and resolve outstanding retries on the
 
 ### Check the source export
 
+Each committed version of an actor must have a distinct attempt ID. Earlier development builds could sign a history that reused an attempt ID across versions. The development SDK now rejects the second occurrence during full history reads, receipt scans, signing, verification and replay. A command ID can still equal an attempt ID.
+
+Before cutover, repeat the full history check with writes paused. Ordinary calls and retries do not scan for reused attempt IDs. On `Invalid history at version N`, preserve the export and compare it with the original outcomes and independent checkpoint. Do not assign replacement IDs. Native 0.1.0 histories need no conversion.
+
 Each history entry must contain both `command` and `state`. Explicit JSON `null` is valid for either field. Earlier development builds could sign an incomplete export if its hashes were recomputed after a field was lost. The development SDK now rejects these entries during history reads, signing, verification and replay. It also rejects an incomplete head on a new call or an incomplete original entry on a matching retry.
 
 The same checks require valid identifiers for the reducer version (`code`), command ID (`id`), caller and attempt ID. The entry time must match the UTC timestamp format that the SDK writes, including milliseconds. Earlier builds could sign a restored entry that lacked this metadata. Recheck exports before upgrading. A valid version label alone cannot establish which reducer ran.

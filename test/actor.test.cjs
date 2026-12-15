@@ -639,3 +639,37 @@ test("invoke snapshots nested commands before intake", async (t) => {
   const outcomes = (await attempts(db, "x")).map((a) => a.outcome);
   assert.deepEqual(outcomes.sort(), ["committed", "conflict", "duplicate"]);
 });
+
+test("cutover rejects a reused attempt ID across nonadjacent commits", async (t) => {
+  const { digest, history, checkReceipts } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const send = (id) => invoke(db, def, "x", id, 1, "a");
+  const first = await send("first");
+  const middle = await send(first.attempt); // Command and attempt IDs are independent.
+  const last = await send("last");
+  const receipt = await db.get("x", "clast");
+  const { hash, ...data } = last;
+  data.attempt = first.attempt;
+  const broken = { ...data, hash: digest(data) };
+  const update = db.db.prepare(
+    "UPDATE records SET data=? WHERE actor='x' AND k=?",
+  );
+  function restore(entry) {
+    update.run(JSON.stringify(entry), "v0000000000000003");
+    update.run(JSON.stringify({ ...receipt, hash: entry.hash }), "clast");
+  }
+  restore(broken);
+  const entries = [first, middle, broken];
+  const { privateKey } = generateKeyPairSync("ed25519");
+  const error = /Invalid history at version 3/;
+  await assert.rejects(checkReceipts(db, "x"), error);
+  await assert.rejects(history(db, "x"), error);
+  assert.throws(() => checkpoint(entries, privateKey), error);
+  assert.throws(() => replay(def, entries), error);
+
+  restore(last);
+  assert.equal((await checkReceipts(db, "x")).hash, hash);
+  assert.deepEqual(await send("last"), last);
+  assert.equal(replay(def, await history(db, "x")), 3);
+});
