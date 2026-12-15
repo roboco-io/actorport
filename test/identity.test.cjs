@@ -192,6 +192,24 @@ test("verified tenant and subject override caller labels on every operation", as
     ["green", "a" + result.attempt, result],
     ["yellow", "i" + intake.attempt, { ...intake, command: result.command }],
     ["orange", "a" + red[0].attempt, { ...red[0], state: result.state }],
+    [
+      "silver",
+      "a" + intake.attempt,
+      { ...intake, outcome: JSON.stringify(result) },
+    ],
+    ["pink", "i" + intake.attempt, { ...intake, time: JSON.stringify(result) }],
+    ["black", "a" + intake.attempt, { ...intake, outcome: "unresolved" }],
+    ["gray", "a" + intake.attempt, { ...intake, outcome: "committed" }],
+    [
+      "white",
+      "a" + intake.attempt,
+      { ...intake, outcome: "committed", version: 0 },
+    ],
+    [
+      "cyan",
+      "a" + intake.attempt,
+      { ...intake, outcome: "duplicate", version: 1 },
+    ],
     ["purple", "i" + intake.attempt, { ...intake, caller: result }],
   ]) {
     const actor = "tenant:" + tenant + "/counter";

@@ -82,6 +82,18 @@ export async function checkEmpty(db: Store, actor: string) {
   return { actor, empty: true };
 }
 
+const terminalOutcomes = [
+  "committed",
+  "duplicate",
+  "conflict",
+  "contention",
+  "rejected",
+];
+
+function isAttemptTime(value: unknown) {
+  return typeof value === "string" && new Date(value).toJSON() === value;
+}
+
 // Attempts permission does not grant access to commands or state.
 function checkAttemptRow(row: any, terminal: boolean) {
   check(
@@ -91,15 +103,16 @@ function checkAttemptRow(row: any, terminal: boolean) {
       isId(row.attempt) &&
       isId(row.id) &&
       isId(row.caller) &&
-      typeof row.time === "string" &&
+      isAttemptTime(row.time) &&
       isRequestHash(row.requestHash) &&
-      (!terminal || typeof row.outcome === "string") &&
+      (!terminal || terminalOutcomes.includes(row.outcome)) &&
+      (row.outcome === "committed"
+        ? Number.isSafeInteger(row.version) && row.version > 0
+        : !Object.hasOwn(row, "version")) &&
       Object.keys(row).every(
         (field) =>
           ["attempt", "id", "caller", "time", "requestHash"].includes(field) ||
-          (terminal &&
-            (field === "outcome" ||
-              (field === "version" && Number.isSafeInteger(row.version)))),
+          (terminal && (field === "outcome" || field === "version")),
       ),
     "Attempt integrity failure",
   );
@@ -366,22 +379,15 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
     );
     seen.add(record.attempt);
     check(
-      [
-        "committed",
-        "duplicate",
-        "conflict",
-        "contention",
-        "rejected",
-        "unresolved",
-      ].includes(record.outcome),
+      record.outcome === "unresolved" ||
+        terminalOutcomes.includes(record.outcome),
       "Unknown attempt outcome",
     );
     check(
       isId(record.attempt) &&
         isId(record.id) &&
         isId(record.caller) &&
-        typeof record.time === "string" &&
-        new Date(record.time).toJSON() === record.time,
+        isAttemptTime(record.time),
       "Invalid attempt metadata",
     );
     if (record.outcome !== "committed") {

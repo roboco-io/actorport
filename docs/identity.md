@@ -105,6 +105,8 @@ Reads of the latest version and duplicate receipts recompute the stored transiti
 
 Only outcome rows may carry `outcome` or `version` in storage. The development SDK stops export with `Attempt integrity failure` if either field appears on an intake. Earlier builds could hide these fields when merging rows. Before cutover, repeat the export from the source store. If it fails, preserve both rows and compare them with independent request logs. Archived 0.1.0 outcomes need no conversion.
 
+The development SDK checks stored values before returning attempts. Each timestamp must match the UTC format emitted by `Date.toISOString()`. Stored outcomes must be `committed`, `duplicate`, `conflict`, `contention` or `rejected`. Only a commit has a version, which must be a positive safe integer. The SDK derives `unresolved` from an unmatched intake. Earlier builds could expose arbitrary text in timestamp and outcome fields. Review earlier exports after a restore. Native 0.1.0 records need no conversion.
+
 An attempts grant does not include history access. The development SDK rejects unexpected fields and nested values before merging intake and outcome rows. Earlier workers could return commands and state if a restore placed history under an outcome key. After a restore, review prior exports for exposure and repeat the export before cutover. Preserve rejected rows for investigation. Attempt metadata alone cannot identify a valid row copied from another actor.
 
 ## Check committed attempts offline
