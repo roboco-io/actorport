@@ -186,6 +186,21 @@ test("verified tenant and subject override caller labels on every operation", as
     "duplicate",
   ]);
 
+  // Moving a valid head preserves the hash chain but breaks version lookups.
+  const move = db.db.prepare("UPDATE records SET k=? WHERE actor=? AND k=?");
+  const correct = "v0000000000000002";
+  const misplaced = "v0000000000000004";
+  const next = { ...request, id: "3", command: 1 };
+  assert.equal(move.run(misplaced, result.actor, correct).changes, 1);
+  await assert.rejects(
+    run({ ...request, op: "history" }),
+    /History key mismatch/,
+  );
+  await assert.rejects(run(next), /History key mismatch/);
+  assert.deepEqual(await db.list(result.actor, "v"), [result, second]);
+  assert.equal(await db.get(result.actor, "c3"), undefined);
+  assert.equal(move.run(correct, result.actor, misplaced).changes, 1);
+
   // An attempts-only grant must never return restored history payloads.
   const [intake] = await db.list(result.actor, "i");
   for (const [tenant, key, row] of [
@@ -221,6 +236,21 @@ test("verified tenant and subject override caller labels on every operation", as
   }
   assert.deepEqual(await run(request), result);
   assert.deepEqual(await run({ ...request, op: "history" }), [result, second]);
+  const third = await run(next);
+  assert.equal(third.state, 13);
+  assert.deepEqual(await run(next), third);
+  assert.deepEqual(await run({ ...request, op: "history" }), [
+    result,
+    second,
+    third,
+  ]);
+  assert.deepEqual(
+    (await readAttempts("red"))
+      .filter((a) => a.id === "3")
+      .map((a) => a.outcome)
+      .sort(),
+    ["committed", "duplicate", "unresolved"],
+  );
 });
 
 test("a warm worker refreshes signing keys without repeating a transition", async (t) => {

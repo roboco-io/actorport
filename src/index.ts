@@ -58,6 +58,24 @@ function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
 }
 const key = (v: number) => "v" + String(v).padStart(16, "0");
+function checkVersionKey(storedKey: string, entry: Entry) {
+  check(
+    Number.isSafeInteger(entry?.version) && storedKey === key(entry.version),
+    "History key mismatch",
+  );
+}
+
+export async function history(db: Store, actor: string): Promise<Entry[]> {
+  validateId(actor);
+  const entries = await db.list(actor, "v", false, checkVersionKey);
+  check(
+    entries.every((entry) => entry?.actor === actor),
+    "History actor mismatch",
+  );
+  if (entries.length) inspect(entries);
+  return entries;
+}
+
 function isId(x: unknown) {
   return typeof x === "string" && /^[a-zA-Z0-9_.:@/-]{1,200}$/.test(x);
 }
@@ -201,7 +219,7 @@ export async function invoke<S, C>(
       await log("duplicate");
       return original;
     }
-    const [head] = await db.list(actor, "v", true);
+    const [head] = await db.list(actor, "v", true, checkVersionKey);
     if (head) checkStored(head, actor);
     const version = (head?.version ?? 0) + 1;
     let state: S;
