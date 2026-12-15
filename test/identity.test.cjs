@@ -157,7 +157,7 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   ];
   for (const target of invalidTargets)
     await assert.rejects(
-      authorize({ ...target, token: old.token }),
+      authorize({ ...target, id: "one", token: old.token }),
       /Unauthorized/,
     );
   assert.equal(fetchKeys.mock.callCount(), 0);
@@ -172,6 +172,9 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   assert.deepEqual(await run(old, "history"), []);
   assert.deepEqual(await run(old, "attempts"), []);
 
+  for (const op of ["history", "attempts", "check-empty"])
+    assert.equal((await authorize({ token: old.token, actor: "x", op })).op, op);
+
   const first = await run(old);
   assert.equal(first.state, 5);
   elapsed = 29_999;
@@ -182,9 +185,15 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   await assert.rejects(
-    authorize({ token: next.token, actor: "bad actor", op: "call" }),
+    authorize({ token: next.token, actor: "bad actor", op: "call", id: "one" }),
     /Unauthorized/,
   );
+  assert.equal(fetchKeys.mock.callCount(), 1);
+  for (const id of [undefined, null, 42, "", "bad id", "x".repeat(201)])
+    await assert.rejects(
+      authorize({ token: next.token, actor: "x", op: "call", id }),
+      /Unauthorized/,
+    );
   assert.equal(fetchKeys.mock.callCount(), 1);
   keys = [old.jwk, next.jwk];
   assert.deepEqual(await run(next), first);
