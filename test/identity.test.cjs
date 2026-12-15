@@ -39,6 +39,14 @@ test("verified tenant and subject override caller labels on every operation", as
     token: await token(),
   };
   const run = async (input) => execute(db, def, await authorize(input));
+  const operations = ["call", "history", "attempts", "check-empty"];
+  const blank = await token({
+    sub: " \t\u00a0",
+    permissions: operations.map((op) => op + ":counter"),
+  });
+  for (const op of operations)
+    await assert.rejects(run({ ...request, op, token: blank }), /Unauthorized/);
+
   const shared = await token({
     aud: ["other-service", c.audience],
     permissions: ["call:counter", "history:counter", "attempts:counter"],

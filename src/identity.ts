@@ -47,7 +47,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         typeof tenant !== "string" ||
         !/^[a-zA-Z0-9_-]{1,64}$/.test(tenant) ||
         typeof sub !== "string" ||
-        !sub
+        !sub.trim()
       )
         throw Error();
       if (
