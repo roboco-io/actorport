@@ -1,0 +1,78 @@
+import {
+  aws_dynamodb as d,
+  aws_lambda as l,
+  aws_logs as logs,
+  RemovalPolicy,
+  Duration,
+} from "aws-cdk-lib";
+import { Construct } from "constructs";
+import { buildSync } from "esbuild";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+
+export class ActorPort extends Construct {
+  readonly worker: l.Function;
+  readonly table: d.Table;
+  constructor(
+    scope: Construct,
+    id: string,
+    options: { entry: string; memoryMiB?: number; disposable?: boolean },
+  ) {
+    super(scope, id);
+    const removalPolicy = options.disposable
+      ? RemovalPolicy.DESTROY
+      : RemovalPolicy.RETAIN;
+    const type = d.AttributeType.STRING;
+    this.table = new d.Table(this, "History", {
+      partitionKey: { name: "actor", type },
+      sortKey: { name: "k", type },
+      billingMode: d.BillingMode.PAY_PER_REQUEST,
+      removalPolicy,
+    });
+    const folder = mkdtempSync(join(tmpdir(), "actorport-build-"));
+    try {
+      buildSync({
+        stdin: {
+          contents: [
+            "const def=require(" +
+              JSON.stringify(resolve(options.entry)) +
+              ").default;",
+            "const {execute}=require(" +
+              JSON.stringify(require.resolve("./service")) +
+              ");",
+            "const {CloudStore}=require(" +
+              JSON.stringify(require.resolve("./aws")) +
+              ");",
+            "exports.handler=input=>execute(new CloudStore(),def,input);",
+          ].join("\n"),
+          resolveDir: process.cwd(),
+        },
+        platform: "node",
+        target: "node24",
+        bundle: true,
+        outfile: join(folder, "index.js"),
+      });
+      this.worker = new l.Function(this, "Worker", {
+        runtime: l.Runtime.NODEJS_24_X,
+        handler: "index.handler",
+        code: l.Code.fromAsset(folder),
+        timeout: Duration.seconds(30),
+        memorySize: options.memoryMiB ?? 2048,
+        environment: { ACTOR_TABLE: this.table.tableName },
+        logGroup: new logs.LogGroup(this, "Logs", {
+          removalPolicy,
+          retention: logs.RetentionDays.ONE_WEEK,
+        }),
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+    this.table.grant(
+      this.worker,
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:PutItem",
+    );
+  }
+}

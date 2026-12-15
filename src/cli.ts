@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { generateKeyPairSync } from "node:crypto";
+import { userInfo } from "node:os";
+import { inspect, verifyHistory, checkpoint, replay } from "./index";
+import { execute } from "./service";
+const read = (path: string) => readFileSync(path, "utf8");
+const json = (path: string) => JSON.parse(read(path));
+const print = (data: unknown) => console.log(JSON.stringify(data, null, 2));
+function actorDef() {
+  const js = require("esbuild").buildSync({
+    entryPoints: ["actor.ts"],
+    platform: "node",
+    bundle: true,
+    write: false,
+    format: "cjs",
+  }).outputFiles[0].text;
+  const mod = { exports: {} as any };
+  new Function("module", "exports", "require", js)(mod, mod.exports, require);
+  return mod.exports.default;
+}
+async function main() {
+  const args = process.argv.slice(2);
+  const aws = args[0] === "--aws";
+  if (aws) args.shift();
+  const [op, actor, arg, extra] = args;
+  if (!op || op === "--help")
+    return console.log(
+      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY | deploy [MiB] | destroy --confirm STACK",
+    );
+  if (op === "--version")
+    return console.log(require("../package.json").version);
+  if (op === "init") return require("./create").create(actor);
+  if (op === "keygen") {
+    const keys = generateKeyPairSync("ed25519", {
+      privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      publicKeyEncoding: { type: "spki", format: "pem" },
+    });
+    if (!actor) throw Error("Provide a key prefix");
+    writeFileSync(actor + ".private.pem", keys.privateKey, {
+      mode: 0o600,
+      flag: "wx",
+    });
+    writeFileSync(actor + ".public.pem", keys.publicKey, { flag: "wx" });
+    return;
+  }
+  if (op === "sign") return print(checkpoint(json(actor), read(arg)));
+  if (op === "verify")
+    return print(verifyHistory(json(actor), json(arg), read(extra)));
+  mkdirSync(".actorport", { recursive: true, mode: 0o700 });
+  if (op === "deploy" || op === "destroy")
+    return require("./deploy").deploy(op, args.slice(1));
+  if (!["call", "history", "attempts", "replay", "dev"].includes(op))
+    throw Error("Unknown command");
+  const request =
+    op === "dev"
+      ? { op: "call", actor: "demo", id: "hello", command: { add: 1 } }
+      : {
+          op: op === "replay" ? "history" : op,
+          actor,
+          id: op === "call" ? arg : undefined,
+          command: op === "call" ? JSON.parse(extra) : undefined,
+        };
+  const input = {
+    ...request,
+    caller: process.env.ACTORPORT_CALLER || userInfo().username,
+  };
+  let result;
+  if (aws) {
+    const { LambdaClient, InvokeCommand } = require("@aws-sdk/client-lambda");
+    const { stack, region } = json(".actorport/stack.json");
+    const fn = json(".actorport/outputs.json")[stack].Worker;
+    const response = await new LambdaClient({ region }).send(
+      new InvokeCommand({
+        FunctionName: fn,
+        Payload: Buffer.from(JSON.stringify(input)),
+      }),
+    );
+    result = JSON.parse(Buffer.from(response.Payload).toString());
+    if (response.FunctionError) throw Error(result.errorMessage);
+  } else {
+    const db = new (require("./local").LocalStore)(
+      resolve(".actorport/history.sqlite"),
+    );
+    try {
+      result = await execute(db, actorDef(), input);
+    } finally {
+      db.close();
+    }
+  }
+  if (op === "replay")
+    return print({
+      actor,
+      version: arg === undefined ? result.length : Number(arg),
+      state: replay(
+        actorDef(),
+        result,
+        arg === undefined ? undefined : Number(arg),
+      ),
+    });
+  if (op === "history" && result.length) inspect(result);
+  print(result);
+}
+main().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});

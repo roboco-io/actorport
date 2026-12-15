@@ -1,0 +1,47 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { execFileSync, execFile } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const cli = path.resolve(process.env.ACTORPORT_BIN || "dist/cli.js");
+test("new users can create, recover, replay and verify offline", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ap-cli-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const cwd = path.join(root, "app");
+  const run = (...args) =>
+    execFileSync(process.execPath, [cli, ...args], {
+      cwd,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+  execFileSync(process.execPath, [cli, "init", cwd]);
+  const invoke = (...args) => JSON.parse(run(...args));
+  assert.equal(invoke("dev").state, 1);
+  const cmd = ["call", "x", "a", '{"add":3,"scratchMiB":256}'];
+  const first = invoke(...cmd);
+  assert.equal(invoke(...cmd).hash, first.hash);
+  const concurrent = require("node:util").promisify(execFile);
+  await Promise.all(
+    [1, 2, 3, 4].map((i) =>
+      concurrent(process.execPath, [cli, "call", "x", "id" + i, '{"add":1}'], {
+        cwd,
+      }),
+    ),
+  );
+  assert.equal(invoke("replay", "x").state, 7);
+  assert.equal(invoke("replay", "x", "1").state, 3);
+  assert.equal(invoke("attempts", "x").length, 6);
+  fs.writeFileSync(path.join(root, "history.json"), run("history", "x"));
+  run("keygen", "../key");
+  fs.writeFileSync(
+    path.join(root, "proof.json"),
+    run("sign", "../history.json", "../key.private.pem"),
+  );
+  fs.renameSync(path.join(cwd, ".actorport"), path.join(root, "offline"));
+  assert.equal(
+    invoke("verify", "../history.json", "../proof.json", "../key.public.pem")
+      .version,
+    5,
+  );
+});
