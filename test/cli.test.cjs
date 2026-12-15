@@ -62,6 +62,13 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     "../attempts.json",
   ];
   assert.equal(invoke(...verify).version, 5);
+  const reconcile = ["reconcile", ...verify.slice(1)];
+  assert.deepEqual(invoke(...reconcile), {
+    head: invoke(...verify),
+    unresolved: [],
+  });
+  assert.throws(() => run(...reconcile.slice(0, -1)), /Expected HISTORY/);
+  assert.equal(fs.existsSync(path.join(cwd, ".actorport")), false);
   fs.writeFileSync(path.join(root, "first.json"), JSON.stringify([first]));
   fs.writeFileSync(
     path.join(root, "prior.json"),
@@ -89,5 +96,6 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     () => run(...continuity, "../attempts.json"),
     /Missing committed attempt/,
   );
+  assert.throws(() => run(...reconcile), /Missing committed attempt/);
   assert.throws(() => run(...verify), /Missing committed attempt/);
 });

@@ -216,3 +216,72 @@ test("offline continuity rejects signed rollbacks and replacement histories", as
       /Invalid signature/,
     );
 });
+
+test("offline reconciliation distinguishes interrupted requests after restart", async (t) => {
+  const { attempts, reconcileAttempts } = require("../dist");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = fs.mkdtempSync(
+    path.join(require("node:os").tmpdir(), "ap-intake-"),
+  );
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, "actor.sqlite");
+  const child = require("node:child_process").spawnSync(process.execPath, [
+    "-e",
+    `
+    const { invoke } = require("./dist");
+    const db = new (require("./dist/local").LocalStore)(process.argv[1]);
+    invoke(db, { version: "one", initial: 0, reduce: () => process.exit(77) },
+      "x", "lost", 2, "a");
+    `,
+    file,
+  ]);
+  assert.equal(child.status, 77);
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  for (const [command, caller, status] of [
+    [2, "a", "matched"],
+    [3, "a", "conflict"],
+    [2, "b", "conflict"],
+  ]) {
+    const copy = path.join(root, command + caller);
+    fs.cpSync(file, copy);
+    const db = new LocalStore(copy);
+    try {
+      const [lost] = await attempts(db, "x");
+      const first = await invoke(db, def, "x", "other", 1, "a");
+      const before = [first];
+      const report = (rows, logs) =>
+        reconcileAttempts(rows, checkpoint(rows, privateKey), publicKey, logs);
+      const item = { id: "lost", attempt: lost.attempt };
+      assert.deepEqual(report(before, await attempts(db, "x")).unresolved, [
+        { ...item, status: "absent" },
+      ]);
+      const retry = () => invoke(db, def, "x", "lost", command, caller);
+      const entry = await retry();
+      assert.deepEqual(await retry(), entry);
+      const rows = await db.list("x", "v");
+      const logs = await attempts(db, "x");
+      assert.deepEqual(report(rows, logs.toReversed()), {
+        head: inspect(rows),
+        unresolved: [
+          { ...item, status, version: 2, committedAttempt: entry.attempt },
+        ],
+      });
+      assert.equal(replay(def, rows), 1 + command);
+      assert.deepEqual(await attempts(db, "x"), logs);
+      assert.throws(() => report(rows, [lost]), /Missing committed/);
+      assert.throws(
+        () =>
+          reconcileAttempts(
+            rows,
+            checkpoint(before, privateKey),
+            publicKey,
+            logs,
+          ),
+        /Checkpoint mismatch/,
+      );
+    } finally {
+      db.close();
+    }
+  }
+});

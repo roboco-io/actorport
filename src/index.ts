@@ -248,6 +248,57 @@ export function verifyContinuity(
   return head;
 }
 
+export function reconcileAttempts(
+  entries: Entry[],
+  proof: ReturnType<typeof checkpoint>,
+  publicKey: string,
+  records: unknown,
+) {
+  check(Array.isArray(records), "Expected an attempt array");
+  const head = verifyHistory(entries, proof, publicKey, records);
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const unresolved = [];
+  for (const record of records) {
+    check(
+      [
+        "committed",
+        "duplicate",
+        "conflict",
+        "contention",
+        "rejected",
+        "unresolved",
+      ].includes(record.outcome),
+      "Unknown attempt outcome",
+    );
+    if (record.outcome !== "unresolved") continue;
+    const id = validateId(record.id);
+    const attempt = validateId(record.attempt);
+    validateId(record.caller);
+    check(
+      typeof record.requestHash === "string" &&
+        /^[a-f0-9]{64}$/.test(record.requestHash),
+      "Invalid request hash",
+    );
+    const entry = byId.get(id);
+    if (!entry) {
+      unresolved.push({ id, attempt, status: "absent" } as const);
+      continue;
+    }
+    const { actor, command, caller } = entry;
+    const matches =
+      caller === record.caller &&
+      digest({ actor, id, command, caller }) === record.requestHash;
+    unresolved.push({
+      id,
+      attempt,
+      status: matches ? "matched" : "conflict",
+      version: entry.version,
+      committedAttempt: entry.attempt,
+    } as const);
+  }
+  return { head, unresolved };
+}
+
 function checkCommitLinks(entries: Entry[], records: unknown) {
   check(Array.isArray(records), "Expected an attempt array");
   const seen = new Set<string>();

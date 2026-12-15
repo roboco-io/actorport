@@ -70,3 +70,21 @@ actorport verify-continuity history.json candidate.json witness.public.pem saved
 The SDK equivalent is `verifyContinuity(entries, candidate, publicKey, saved, attempts)`. Both interfaces accept an optional attempts array or file for the commit checks above. The verifier checks the candidate against the full history and the saved checkpoint against the corresponding prefix. It accepts an identical head on retry. It rejects an older candidate or a changed prefix, even if the candidate has a valid signature.
 
 Preserve the saved checkpoint on failure. After success, retain the newer signed checkpoint independently. The printed head omits the signature. This check cannot detect a newer checkpoint that the reviewer has never seen. Obtain the latest checkpoint independently to establish freshness. Key changes require separate verification. Archived 0.1.0 records need no conversion. The published CLI lacks this command.
+
+## Reconcile interrupted commands offline
+
+Pause writes and collect the same exports used for commit verification. Obtain the latest checkpoint independently. If you have a saved checkpoint, check continuity first. Run the development CLI with a nonempty signed history.
+
+```sh
+actorport reconcile history.json checkpoint.json witness.public.pem attempts.json
+```
+
+The SDK equivalent is `reconcileAttempts(entries, proof, publicKey, records)`. Both verify the signature, history and commit links before returning the verified `head` and one row per exported `unresolved` attempt.
+
+| Status | Meaning through the checkpoint |
+|---|---|
+| `matched` | The same command ID, caller and request digest committed. Use the reported version and committed attempt ID to find the result. |
+| `conflict` | A different request committed under this ID. Investigate the caller and payload before taking action. |
+| `absent` | No version contains this ID. Check for active workers and newer receipts before retrying the original request with the same ID and caller. |
+
+The report never writes outcomes or retries commands. A match does not establish which worker received an acknowledgement. Intake records are unsigned. Compare them with independent request records. An empty list can also mean that intake records were omitted or never collected, as in 0.1.0. The published CLI lacks this command. Existing records need no migration.

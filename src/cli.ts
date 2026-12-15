@@ -6,6 +6,7 @@ import { userInfo } from "node:os";
 import {
   inspect,
   verifyHistory,
+  reconcileAttempts,
   verifyContinuity,
   checkpoint,
   replay,
@@ -33,7 +34,7 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
@@ -52,6 +53,13 @@ async function main() {
     return;
   }
   if (op === "sign") return print(checkpoint(json(actor), read(arg)));
+  if (op === "reconcile") {
+    if (args.length !== 5)
+      throw Error("Expected HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS");
+    return print(
+      reconcileAttempts(json(actor), json(arg), read(extra), json(args[4])),
+    );
+  }
   if (op === "verify-continuity") {
     if (args.length !== 5 && args.length !== 6)
       throw Error(
