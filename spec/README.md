@@ -185,3 +185,11 @@ stateDiagram-v2
   class s3 breaks
 
 ```
+
+## Competing attempt model
+
+Run `python3 spec/concurrent.py` with the same TLC setup. [Concurrent.tla](Concurrent.tla) models three submissions to one actor. Two have the same command ID and one is independent. Accept writes intake. Read checks the receipt. Head reads the latest version separately. The conditional write guards both keys, so a receipt created between reads can still prevent a duplicate. A worker can stop before commit or lose its acknowledgment. Retry rereads both values after a conflict.
+
+TLC explored 1,196 states. The pstack statechart renderer skipped the graph because its budget is 500 states. The five invariants held and each mutation was detected. Removing the receipt check can commit a duplicate after another worker advances the head. Removing the head check can overwrite a concurrent update. Skipping intake loses the attempt. Writing a different receipt breaks command attribution. Allowing acknowledgment before commit reports false success.
+
+This abstracts [invoke](../src/index.ts) and transactional insert in the [SQLite](../src/local.ts) and [DynamoDB](../src/aws.ts) adapters. It assumes an atomic write, successful reads, identical payloads on redelivery and no corruption. It does not establish liveness, payload integrity, authorization or correctness at arbitrary concurrency. The earlier recipient model remains a proposal.
