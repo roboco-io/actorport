@@ -53,11 +53,11 @@ function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
 }
 const key = (v: number) => "v" + String(v).padStart(16, "0");
+function isId(x: unknown) {
+  return typeof x === "string" && /^[a-zA-Z0-9_.:@/-]{1,200}$/.test(x);
+}
 export function validateId(x: string) {
-  check(
-    typeof x === "string" && /^[a-zA-Z0-9_.:@/-]{1,200}$/.test(x),
-    "Invalid identifier",
-  );
+  check(isId(x), "Invalid identifier");
   return x;
 }
 
@@ -282,10 +282,7 @@ export function reconcileAttempts(
   const unresolved = [];
   for (const record of records) {
     if (record.outcome !== "unresolved") continue;
-    const id = validateId(record.id);
-    const attempt = validateId(record.attempt);
-    validateId(record.caller);
-    check(isRequestHash(record.requestHash), "Invalid request hash");
+    const { id, attempt }: { id: string; attempt: string } = record;
     const entry = byId.get(id);
     if (!entry) {
       unresolved.push({ id, attempt, status: "absent" } as const);
@@ -351,8 +348,19 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       ].includes(record.outcome),
       "Unknown attempt outcome",
     );
+    check(
+      isId(record.attempt) &&
+        isId(record.id) &&
+        isId(record.caller) &&
+        typeof record.time === "string" &&
+        new Date(record.time).toJSON() === record.time,
+      "Invalid attempt metadata",
+    );
     if (record.outcome !== "committed") {
       check(!Object.hasOwn(record, "version"), "Unexpected attempt version");
+      // These outcomes have no committed request to compare against.
+      if (["rejected", "contention", "unresolved"].includes(record.outcome))
+        check(isRequestHash(record.requestHash), "Invalid attempt metadata");
       continue;
     }
     const { version } = record;

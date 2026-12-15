@@ -362,3 +362,35 @@ test("offline reconciliation distinguishes interrupted requests after restart", 
     }
   }
 });
+test("source checks require complete attempt metadata after a rejection", async (t) => {
+  const { attempts, checkSource } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const entry = await invoke(db, def, "x", "one", 2, "a");
+  await assert.rejects(
+    invoke(db, { ...def, version: "two" }, "x", "two", 3, "a"),
+    /Actor code version changed/,
+  );
+  const rows = await db.list("x", "v");
+  assert.deepEqual(rows, [entry]);
+  const logs = await attempts(db, "x");
+  const rejected = logs.find((a) => a.outcome === "rejected");
+  assert.ok(rejected);
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const proof = checkpoint(rows, privateKey);
+  const check = (records) => checkSource("x", rows, proof, publicKey, records);
+  assert.deepEqual(check(logs), inspect(rows));
+  for (const patch of [
+    { id: undefined },
+    { caller: "" },
+    { requestHash: "invalid" },
+    { time: undefined },
+    { time: "2026-02-30T00:00:00.000Z" },
+    { attempt: " " },
+  ])
+    assert.throws(
+      () => check(logs.map((a) => (a === rejected ? { ...a, ...patch } : a))),
+      /Invalid attempt metadata/,
+    );
+  assert.deepEqual(await attempts(db, "x"), logs);
+});
