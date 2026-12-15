@@ -17,6 +17,9 @@
       property="og:description"
       content="A TypeScript SDK and CLI for building, replaying and verifying serverless actors."
     />
+    <link rel="canonical" href="https://roboco.io/actorport/" />
+    <meta property="og:image" content="https://roboco.io/actorport/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" />
     <link
       rel="preload"
@@ -51,7 +54,8 @@
           ><img src="./mark.svg" width="38" height="34" alt="" />ActorPort</a
         >
         <div class="links">
-          <a href="#how">How it works</a><a href="#quickstart">Quickstart</a
+          <a href="#cases">Use cases</a><a href="#compare">Compare</a
+          ><a href="#quickstart">Quickstart</a
           ><a
             href="https://github.com/roboco-io/actorport/blob/main/docs/design.md"
             >Docs ↗</a
@@ -73,12 +77,12 @@
           >
           <h1>Stateful actors.<br />Verifiable history.</h1>
           <p>
-            Build serverless actors in TypeScript. Run locally or on AWS, replay
-            past commands, and verify every state change offline.
+            Build serverless actors in TypeScript. Run memory-intensive jobs on
+            AWS, replay commands, and verify history offline.
           </p>
           <div class="actions">
-            <a class="primary" href="#quickstart"
-              >Get started
+            <a class="primary" href="#cases"
+              >Try examples
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path
                   d="M3 10h14m-6-6 6 6-6 6"
@@ -96,9 +100,12 @@
               ><svg aria-hidden="true"><use href="#copy" /></svg>
             </button>
           </div>
+          <a class="compare-link" href="#compare"
+            >Compare with Cloudflare Durable Objects ↓</a
+          >
         </div>
       </section>
-      <div class="wrap features">
+      <section class="wrap features" id="cases" aria-label="Runnable use cases">
         <article>
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path fill="#165cee" d="M2 6h28v20H2z" />
@@ -109,11 +116,19 @@
               d="M6 9h2v2H6zm4 0h2v2h-2zm-2 5h2v2h2v2h-2v2H8v-2h2v-2H8zm6 5h8v2h-8z"
             />
           </svg>
-          <h2>Local to AWS</h2>
+          <h2>Reserve inventory</h2>
           <p>
-            Use SQLite locally, then deploy the same actor to Lambda with
-            DynamoDB. Choose up to 10,240 MiB of worker memory.
+            A warehouse retries a reservation for three units. The same request
+            ID keeps stock at 17 instead of dropping it to 14.
           </p>
+          <button
+            class="textlink"
+            data-example="inventory"
+            aria-haspopup="dialog"
+            aria-label="Run example: Reserve inventory"
+          >
+            Run example ↗
+          </button>
         </article>
         <article>
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -124,11 +139,19 @@
             />
             <path fill="#153d91" d="M14 11h3v5h4v3h-7z" />
           </svg>
-          <h2>Replay any version</h2>
+          <h2>Review a release</h2>
           <p>
-            Rebuild a past state from recorded inputs and check each step
-            against its stored result.
+            Trace a deployment approval back to the review stage. Export the
+            signed history so another engineer can check it offline.
           </p>
+          <button
+            class="textlink"
+            data-example="release"
+            aria-haspopup="dialog"
+            aria-label="Run example: Review a release"
+          >
+            Run example ↗
+          </button>
         </article>
         <article>
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -145,13 +168,128 @@
               d="M10 14h3v2h2v-2h2v-2h2v-2h3v4h-2v2h-2v2h-2v2h-3v-2h-2v-2h-1z"
             />
           </svg>
-          <h2>Verify offline</h2>
+          <h2>Scan a 256 MiB image</h2>
           <p>
-            Sign a checkpoint and share it with a reviewer who can check the
-            export without database access.
+            Count bright pixels in a 16,384 × 16,384 test image. Keep the small
+            result in state and rebuild the working buffer on replay.
           </p>
+          <button
+            class="textlink"
+            data-example="raster"
+            aria-haspopup="dialog"
+            aria-label="Run example: Scan a 256 MiB image"
+          >
+            Run example ↗
+          </button>
         </article>
-      </div>
+      </section>
+      <section class="comparison" id="compare">
+        <div class="wrap">
+          <h2>ActorPort vs. Cloudflare Durable Objects</h2>
+          <p>
+            Choose ActorPort when a job needs a large working buffer or an
+            independent reviewer needs to verify its history. Choose Durable
+            Objects for live collaboration with long-lived WebSocket
+            connections.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">ActorPort v0.1.0</th>
+                <th scope="col">Durable Objects</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Working memory</th>
+                <td>
+                  Set 512–10,240 MiB per
+                  <a
+                    href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+                    >Lambda worker</a
+                  >
+                  in the CLI. The default is 2,048 MiB.
+                </td>
+                <td>
+                  <a
+                    href="https://developers.cloudflare.com/workers/platform/limits/#memory"
+                    >128 MB per isolate</a
+                  >. Multiple objects can
+                  <a
+                    href="https://developers.cloudflare.com/durable-objects/observability/metrics-and-analytics/"
+                    >share an isolate</a
+                  >.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Persistent state</th>
+                <td>
+                  SQLite locally or DynamoDB on AWS. Each command and resulting
+                  state together must fit under 300,000 bytes.
+                </td>
+                <td>
+                  Embedded
+                  <a
+                    href="https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/"
+                    >SQLite storage</a
+                  >
+                  with SQL and key-value APIs.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Audit evidence</th>
+                <td>
+                  Export hash-linked transitions. Sign an Ed25519 checkpoint
+                  manually and verify it offline with a trusted public key.
+                </td>
+                <td>
+                  <a
+                    href="https://developers.cloudflare.com/fundamentals/account/account-security/audit-logs/"
+                    >Account audit logs</a
+                  >
+                  cover platform activity. Add application logic for signed
+                  command histories.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Revisiting the past</th>
+                <td>
+                  Replay pure commands to a chosen version with matching code.
+                  Inspect the result without changing live state.
+                </td>
+                <td>
+                  Restore a SQLite-backed object to a bookmark within the
+                  <a
+                    href="https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#point-in-time-recovery"
+                    >past 30 days</a
+                  >.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Live connections</th>
+                <td>
+                  Request-based Lambda invocation. No built-in WebSocket
+                  sessions.
+                </td>
+                <td>
+                  <a
+                    href="https://developers.cloudflare.com/durable-objects/best-practices/websockets/"
+                    >WebSocket hibernation</a
+                  >
+                  keeps clients connected while the object is idle.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">
+            ActorPort is a Developer Preview. Caller labels come from clients,
+            and you must protect the signing key and retain the latest
+            checkpoint independently.
+            <a href="#how">Try the verification demo ↓</a>
+          </p>
+        </div>
+      </section>
       <section class="demo" id="how">
         <div class="wrap split">
           <div>
@@ -244,6 +382,131 @@ actorport replay counter 1</code></pre>
         ><a href="https://github.com/roboco-io/actorport/issues">Issues</a>
       </div>
     </footer>
+    <dialog id="inventory" aria-labelledby="inventory-heading">
+      <div class="bar">
+        <h2 id="inventory-heading">Reserve inventory</h2>
+        <form method="dialog">
+          <button aria-label="Close example">×</button>
+        </form>
+      </div>
+      <div class="instructions">
+        <p>
+          Run in a fresh directory with Node.js 24, npm and curl. Review the
+          <a class="textlink" href="./examples/inventory.ts" download
+            >TypeScript source</a
+          >
+          first.
+        </p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Local example</span
+            ><button data-copy="inventory-cmd">
+              Copy commands <svg aria-hidden="true"><use href="#copy" /></svg>
+            </button>
+          </div>
+          <pre><code id="inventory-cmd">(
+set -e
+npm install -g @roboco/actorport@0.1.0
+actorport init ap-inventory
+cd ap-inventory
+curl -fsSL https://roboco.io/actorport/examples/inventory.ts -o actor.ts
+actorport call sku-42 order-9 '{"reserve":3}'
+actorport call sku-42 order-9 '{"reserve":3}'
+actorport attempts sku-42
+)</code></pre>
+        </div>
+        <p>
+          Both calls return 17 units at version 1. The attempt log shows one
+          commit and one duplicate. Use one actor per SKU.
+        </p>
+        <span role="status"></span>
+      </div>
+    </dialog>
+    <dialog id="release" aria-labelledby="release-heading">
+      <div class="bar">
+        <h2 id="release-heading">Review a release</h2>
+        <form method="dialog">
+          <button aria-label="Close example">×</button>
+        </form>
+      </div>
+      <div class="instructions">
+        <p>
+          Run in a fresh directory with Node.js 24, npm and curl. Review the
+          <a class="textlink" href="./examples/release.ts" download
+            >TypeScript source</a
+          >
+          first.
+        </p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Local example</span
+            ><button data-copy="release-cmd">
+              Copy commands <svg aria-hidden="true"><use href="#copy" /></svg>
+            </button>
+          </div>
+          <pre><code id="release-cmd">(
+set -e
+npm install -g @roboco/actorport@0.1.0
+actorport init ap-release
+cd ap-release
+curl -fsSL https://roboco.io/actorport/examples/release.ts -o actor.ts
+actorport call build-84 submit '{"moveTo":"review"}'
+actorport call build-84 approve '{"moveTo":"approved"}'
+actorport replay build-84 1
+actorport history build-84 > history.json
+actorport keygen witness
+actorport sign history.json witness.private.pem > proof.json
+actorport verify history.json proof.json witness.public.pem
+)</code></pre>
+        </div>
+        <p>
+          Replay returns review at version 1. The verifier confirms version 2.
+          This models a decision log only. It does not authorize a deployment.
+          Keep the private key out of shared folders.
+        </p>
+        <span role="status"></span>
+      </div>
+    </dialog>
+    <dialog id="raster" aria-labelledby="raster-heading">
+      <div class="bar">
+        <h2 id="raster-heading">Scan a 256 MiB image</h2>
+        <form method="dialog">
+          <button aria-label="Close example">×</button>
+        </form>
+      </div>
+      <div class="instructions">
+        <p>
+          Run in a fresh directory with Node.js 24, npm and curl. Review the
+          <a class="textlink" href="./examples/raster.ts" download
+            >TypeScript source</a
+          >
+          first.
+        </p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Local example</span
+            ><button data-copy="raster-cmd">
+              Copy commands <svg aria-hidden="true"><use href="#copy" /></svg>
+            </button>
+          </div>
+          <pre><code id="raster-cmd">(
+set -e
+npm install -g @roboco/actorport@0.1.0
+actorport init ap-raster
+cd ap-raster
+curl -fsSL https://roboco.io/actorport/examples/raster.ts -o actor.ts
+actorport call frame-1 scan-1 '{"threshold":127}'
+actorport replay frame-1 1
+)</code></pre>
+        </div>
+        <p>
+          The generated grayscale ramp has 134,217,728 pixels above 127. Replay
+          allocates the 256 MiB buffer again. Only the threshold and compact
+          result are recorded.
+        </p>
+        <span role="status"></span>
+      </div>
+    </dialog>
     <div id="notice" role="status"></div>
   </body>
 </html>

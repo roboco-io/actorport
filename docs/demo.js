@@ -1,8 +1,14 @@
-const notice = document.querySelector("#notice");
-let delay;
+document.querySelectorAll("[data-example]").forEach((button) => {
+  button.onclick = () =>
+    document.getElementById(button.dataset.example).showModal();
+});
+
 document.querySelectorAll("[data-copy]").forEach(
   (button) =>
     (button.onclick = async () => {
+      const notice =
+        button.closest("dialog")?.querySelector("[role=status]") ??
+        document.querySelector("#notice");
       const source = document.getElementById(button.dataset.copy);
       try {
         await navigator.clipboard.writeText(source.textContent);
@@ -12,8 +18,8 @@ document.querySelectorAll("[data-copy]").forEach(
         selection.selectAllChildren(source);
         notice.textContent = "Select Copy to finish";
       }
-      clearTimeout(delay);
-      delay = setTimeout(() => (notice.textContent = ""), 2400);
+      clearTimeout(notice.delay);
+      notice.delay = setTimeout(() => (notice.textContent = ""), 2400);
     }),
 );
 const verdict = document.querySelector("#verdict"),
