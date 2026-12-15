@@ -49,7 +49,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         throw Error();
       if (
         !Array.isArray(permissions) ||
-        !["call", "history", "attempts"].includes(input.op) ||
+        !["call", "history", "attempts", "check-empty"].includes(input.op) ||
         !permissions.includes(input.op + ":" + actor)
       )
         throw Error();

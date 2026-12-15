@@ -72,6 +72,16 @@ function checkStored(entry: Entry, actor: string) {
   );
 }
 
+// Pause writes during cutover. These reads do not share a snapshot.
+export async function checkEmpty(db: Store, actor: string) {
+  validateId(actor);
+  for (const prefix of ["v", "c", "i", "a"]) {
+    const rows = await db.list(actor, prefix, true);
+    check(rows.length === 0, "Actor already has records");
+  }
+  return { actor, empty: true };
+}
+
 export async function attempts(db: Store, actor: string) {
   validateId(actor);
   const received = await db.list(actor, "i");

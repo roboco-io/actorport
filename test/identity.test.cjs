@@ -195,3 +195,98 @@ test("retained identity requires one issuer and one JWKS URL as strings", () => 
       /HTTPS identity endpoints/,
     );
 });
+
+test("cutover checks only the authorized tenant and leaves both stores intact", async (t) => {
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const config = {
+    issuer: "https://id.example.org",
+    audience: "actorport",
+    jwksUri: "https://id.example.org/keys",
+  };
+  const authorize = authorizer(config, async () => publicKey);
+  const sign = (tenant, permissions) =>
+    new SignJWT({
+      tenant,
+      permissions,
+      sub: "alice",
+      iss: config.issuer,
+      aud: config.audience,
+      exp: Math.floor(Date.now() / 1000) + 900,
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
+      .setIssuedAt()
+      .sign(privateKey);
+  const preview = new LocalStore(":memory:");
+  const target = new LocalStore(":memory:");
+  t.after(() => preview.close());
+  t.after(() => target.close());
+  const def = { version: "v1", initial: 0, reduce: (x, n) => x + n };
+  const run = async (db, input) => execute(db, def, await authorize(input));
+  const probe = {
+    op: "check-empty",
+    actor: "counter",
+    tenant: "blue",
+    token: await sign("red", ["check-empty:counter"]),
+  };
+  const call = {
+    op: "call",
+    actor: "counter",
+    id: "one",
+    command: 5,
+    token: await sign("red", ["call:counter"]),
+  };
+  const actor = "tenant:red/counter";
+  const old = await execute(preview, def, {
+    ...call,
+    actor,
+    caller: "legacy",
+    command: 10,
+  });
+  await assert.rejects(run(preview, probe), /Actor already has records/);
+  await assert.rejects(
+    run(target, { ...probe, actor: "other" }),
+    /Unauthorized/,
+  );
+  await assert.rejects(
+    run(target, { ...probe, token: call.token }),
+    /Unauthorized/,
+  );
+  for (const op of ["call", "history", "attempts"])
+    await assert.rejects(
+      run(target, { ...call, op, token: probe.token }),
+      /Unauthorized/,
+    );
+
+  assert.deepEqual(await run(target, probe), { actor, empty: true });
+  const first = await run(target, call);
+  assert.equal(first.version, 1);
+  assert.equal(first.state, 5);
+  await assert.rejects(run(target, probe), /Actor already has records/);
+  assert.deepEqual(await run(target, call), first);
+  assert.deepEqual(
+    await run(target, {
+      ...probe,
+      token: await sign("blue", ["check-empty:counter"]),
+    }),
+    { actor: "tenant:blue/counter", empty: true },
+  );
+  for (const [db, entry, outcomes] of [
+    [preview, old, ["committed"]],
+    [target, first, ["committed", "duplicate"]],
+  ]) {
+    assert.deepEqual(await db.list(actor, "v"), [entry]);
+    const rows = await execute(db, def, { op: "attempts", actor });
+    assert.deepEqual(rows.map((a) => a.outcome).sort(), outcomes);
+  }
+});
+
+test("each stored record type independently blocks a fresh cutover", async (t) => {
+  const { checkEmpty } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  for (const prefix of ["v", "c", "i", "a"]) {
+    const actor = "partial-" + prefix;
+    await db.insert(actor, { [prefix + "1"]: {} });
+    await assert.rejects(checkEmpty(db, actor), /Actor already has records/);
+  }
+});

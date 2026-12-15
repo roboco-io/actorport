@@ -29,6 +29,20 @@ The worker takes the tenant and subject from verified claims and ignores caller 
 
 For a fresh cutover, pause preview writes and resolve outstanding retries on the preview stack. Export history and attempts and verify them against a trusted checkpoint. Inspect the synthesized template and confirm that the new worker references a new table. Check for empty history and attempts before sending a test command. Retry it and confirm one version and one duplicate. Command IDs do not deduplicate across tables. Do not forward old retries or assume that switching traffic back will preserve new writes. This procedure starts fresh actors. It does not transfer existing state.
 
+### Check a fresh destination
+
+Keep writes paused on both stacks. On the development worker, grant the migration operator `check-empty:counter` and invoke the destination Lambda with this request, replacing the token placeholder.
+
+```json
+{"op":"check-empty","actor":"counter","token":"<signed JWT>"}
+```
+
+For tenant `red`, require `{"actor":"tenant:red/counter","empty":true}`. Check the qualified ID against the intended destination. Stop on any error or unexpected response. The permission reveals whether the actor has records. It grants no access to their contents or to writes. Remove it after cutover.
+
+The SDK helper `checkEmpty(store, "tenant:red/counter")` takes the full storage ID. It reads at most one row each for versions, command receipts, intake and outcomes. Any one of these blocks the check, including a receipt without a version. The check writes nothing and can be repeated. The reads do not share a snapshot or reserve the actor. Check each destination separately and confirm the table identity independently. The published 0.1.0 worker lacks this operation. Existing records need no conversion.
+
+The local regression uses signed tokens and two SQLite stores with a colliding actor ID. It checks isolation, the first write and a retry. State transfer and deployed rollback remain unverified.
+
 Retained stacks enable deletion protection and point-in-time recovery. Test the restore procedure before accepting live data. Local tests cover signed tokens, authorization decisions and the synthesized template. Deployed identity integration and live issuer rotation remain unverified.
 
 ## Rotate signing keys
