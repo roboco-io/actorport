@@ -1,12 +1,14 @@
 """Run repeatable, bounded implementation passes on an isolated branch."""
+
 import argparse
 import datetime
 import fcntl
-from pathlib import Path
+import os
 import subprocess
 import sys
 import time
-import os
+from pathlib import Path
+
 os.umask(0o077)
 
 root = Path(__file__).resolve().parents[1]
@@ -30,9 +32,15 @@ def report(message):
 
 def run(cmd, out, timeout):
     with out.open("a") as log:
-        return subprocess.run(cmd, cwd=root, stdin=subprocess.DEVNULL,
-                              stdout=log, stderr=subprocess.STDOUT,
-                              timeout=timeout).returncode
+        return subprocess.run(
+            cmd,
+            cwd=root,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            check=False,
+        ).returncode
 
 
 def main():
@@ -41,11 +49,14 @@ def main():
     parser.add_argument("worker", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if not args.worker or not 1 <= args.passes <= 100:
-        parser.error("Use --passes 1..100 and a worker command accepting a final prompt.")
+        parser.error(
+            "Use --passes 1..100 and a worker command accepting a final prompt."
+        )
     branch = git("branch", "--show-current")
     if not branch.startswith("work/v1-") or git("status", "--porcelain"):
         sys.exit("Start with a clean work/v1-* branch.")
     unchanged = 0
+    failed = False
     for _ in range(args.passes):
         if (state / "STOP").exists():
             report("Operator stop")
@@ -59,33 +70,76 @@ def main():
         if result:
             report(f"Worker failed {result}. See {out.name}")
             return 1
-        waiting = "WAITING_FOR_EVIDENCE" in out.read_text(errors="replace").splitlines()[-8:]
-        if git("rev-parse","HEAD") != start or git("branch","--show-current") != branch:
+        waiting = (
+            "WAITING_FOR_EVIDENCE" in out.read_text(errors="replace").splitlines()[-8:]
+        )
+        if (
+            git("rev-parse", "HEAD") != start
+            or git("branch", "--show-current") != branch
+        ):
             report("Unexpected Git change. Review before continuing.")
             return 1
-        if not git("status","--porcelain"):
+        if not git("status", "--porcelain"):
             unchanged += 1
         else:
-            if run(["npm","test"],out,900) or run(["git","diff","--check"],out,60):
+            if git("diff", "--cached", "--name-only") or git(
+                "diff", "HEAD", "--name-only", "--", "scripts"
+            ):
+                report(
+                    "Worker changed the index or controller files. Review before continuing."
+                )
+                return 1
+            if run([sys.executable, "scripts/verify.py", "--iteration"], out, 1800):
+                failed = True
                 unchanged += 1
-                report("Validation failed. Preserve the diff for repair.")
+                report(
+                    f"Verification failed. Preserve the diff for repair. See {out.name}"
+                )
             else:
-                paths = git("ls-files","--modified","--deleted","--others","--exclude-standard").splitlines()
-                allowed = ("src/","test/","docs/","examples/","spec/")
-                files = {"package.json","package-lock.json","README.md","tsconfig.json"}
-                if not paths or "docs/v1.md" in paths or any(p not in files and not p.startswith(allowed) for p in paths):
-                    report("Review unexpected paths before committing.")
+                marker = out.read_text(errors="replace").splitlines()[-1]
+                if (
+                    not marker.startswith("VERIFIED_TREE ")
+                    or git("rev-parse", "HEAD") != start
+                    or git("branch", "--show-current") != branch
+                    or git("diff", "--cached", "--name-only")
+                ):
+                    report(
+                        "Candidate changed or missing verification result. Review before continuing."
+                    )
                     return 1
-                git("add","--",*paths)
-                git("diff","--cached","--check")
-                git("commit","-m","Advance ActorPort release checks for " + ", ".join(paths[:3]))
-                report(f"Verified {git('rev-parse','HEAD')}")
-                unchanged=0
-        if waiting or unchanged>=3:
-            report("Waiting for evidence or stalled. Inspect progress and remaining gates.")
+                tree = marker.split()[1]
+                if (state / "STOP").exists():
+                    report("Stop requested after verification.")
+                    return 1
+                paths = (
+                    git("diff", "--name-only", "--no-renames", "-z", start, tree)
+                    .rstrip("\0")
+                    .split("\0")
+                )
+                git("add", "-A", "--", *paths)
+                if git("write-tree") != tree:
+                    report(
+                        "Staged content differs from verified tree. Review the index."
+                    )
+                    return 1
+                git(
+                    "commit",
+                    "-m",
+                    "Advance ActorPort release checks for " + ", ".join(paths[:3]),
+                )
+                report(
+                    f"Verified {git('rev-parse', 'HEAD')} tree {tree}. See {out.name}"
+                )
+                unchanged = 0
+                failed = False
+        if waiting or unchanged >= 3:
+            report(
+                "Waiting for evidence or stalled. Inspect progress and remaining gates."
+            )
             return 1
     report("Pass budget reached. Check remaining release criteria.")
+    return int(failed)
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     sys.exit(main())
