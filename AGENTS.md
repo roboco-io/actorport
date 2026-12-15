@@ -1,0 +1,33 @@
+# ActorPort engineering guide
+
+Read [README.md](README.md) and the [acceptance tests](research/histrio/README.md#acceptance-tests-for-actorport) first. Write all official documentation in English. Identify proposals, measured results and shipped behavior separately. ActorPort is in research and design.
+
+## Working with pstack
+
+Use the relevant installed pstack skill proactively when its entry conditions hold. Read its instructions before use. Keep the same evidence requirements when a skill is unavailable and report any missing checks. The commands below also work without pstack.
+
+| Task | Skill | Evidence for ActorPort |
+|---|---|---|
+| Design a runtime boundary | `pstack:architect` | Sketch actor identity, command and attempt IDs, ownership, transaction limits and recovery before implementation. |
+| Explain an existing decision | `pstack:why` | Link the decision to pinned source, measurements or an explicit requirement. |
+| Check a TLA+ model or Lean proof | `pstack:statechart` | Record model bounds or assumptions and retain a counterexample or proof result. |
+| Fix a bug with a cheap local reproducer or work under explicit TDD instructions | `pstack:tdd` | Show the failing behavior, the fix and a passing regression check. |
+| Change persistence, routing or replay | `pstack:blast-radius` | Exercise affected readers, retries, ownership handoffs and replay against earlier records. |
+| Report performance | `pstack:benchmark-checklist` | Fix the hypothesis and workload first. Alternate comparable runs, verify completed work, report variation, errors and bottlenecks. |
+| Run a long investigation | `pstack:show-me-your-work` | Keep a decision trail with evidence and outcomes. Exclude credentials and private data. |
+
+## Verification
+
+Run `sh research/histrio/verify.sh` for the Histrio study. It checks a pinned upstream revision against the recorded evidence. A match only reproduces the upstream observations. It provides no coverage of a future ActorPort implementation.
+
+For future runtime changes, exercise the affected guarantees:
+
+- Trace a command through retries and link each committed transition to one success record.
+- Stop a worker after commit and before acknowledgement. Recover on a fresh worker without further input.
+- Replay with captured inputs and check state hashes and zero external effects.
+- Check edits, gaps, reordering and tail deletion against an independently obtained checkpoint.
+- Measure working memory separately from persisted state and report concurrent actors per worker.
+
+When a runnable runtime exists, use `pstack:create-verification-skill` to capture a real end-to-end path. For a specified commit or recovery protocol, use `pstack:create-formal-verification-skill` to check its invariants. State which properties remain unverified.
+
+Keep competitor research separate from deployed performance tests. Use AWS CDK for infrastructure and document the deployment scope, workload and teardown when running cloud experiments.

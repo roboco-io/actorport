@@ -1,12 +1,29 @@
 # ActorPort
 
-ActorPort is a Roboco research project exploring serverless virtual actors built entirely on AWS managed services.
+**Stateful serverless actors with verifiable history.**
+
+ActorPort is a Roboco research project exploring how to run virtual actors on AWS managed services. Its primary goal is auditability. For any state change, an operator should be able to identify who requested it, reproduce the result, and provide evidence that an independent verifier can check.
 
 **Status** — Research and design. No runtime or SDK has been released.
 
-An application addresses an actor by ID. The question is whether the runtime can preserve that actor’s state and command order across retries and worker failures without an always-on cluster.
+## Design goals
 
-## First experiment
+- Trace each command from its authenticated caller through every attempt to the outcome and any committed state changes.
+- Restore a past version and replay commands without repeating external effects.
+- Protect retained history against modification and let independent verifiers detect altered or missing records.
+- Support working sets larger than 128 MB and recover on a fresh worker.
+
+See the [Histrio paper and source review](research/histrio/README.md) for reproducible checks and [proposed acceptance tests](research/histrio/README.md#acceptance-tests-for-actorport).
+
+## Development
+
+See the [engineering guide](AGENTS.md) for pstack workflows. To reproduce the Histrio findings with Git, Go and network access, run `sh research/histrio/verify.sh`. A successful comparison confirms the recorded upstream behavior.
+
+## Documentation
+
+Write all official ActorPort documentation in English. We plan to add multilingual support later.
+
+## Planned counter baseline
 
 Compare two ways to update a persistent counter per actor.
 
