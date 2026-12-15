@@ -171,3 +171,48 @@ test("offline verification requires exactly one matching commit per transition",
   ])
     assert.throws(() => verify(changed), /attempt/i);
 });
+test("offline continuity rejects signed rollbacks and replacement histories", async (t) => {
+  const { verifyContinuity } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const first = await invoke(db, def, "x", "one", 1, "a");
+  const rows = [first, await invoke(db, def, "x", "two", 2, "a")];
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const sign = (entries) => checkpoint(entries, privateKey);
+  const prior = sign([first]);
+  const latest = sign(rows);
+  assert.deepEqual(verifyHistory([first], prior, publicKey), inspect([first]));
+  assert.throws(
+    () => verifyContinuity([first], prior, publicKey, latest),
+    /Stale checkpoint/,
+  );
+  for (const anchor of [prior, latest])
+    assert.deepEqual(
+      verifyContinuity(rows, latest, publicKey, anchor),
+      inspect(rows),
+    );
+  const other = new LocalStore(":memory:");
+  t.after(() => other.close());
+  const fork = [await invoke(other, def, "x", "one", 9, "a")];
+  for (const id of ["two", "three"])
+    fork.push(await invoke(other, def, "x", id, 2, "a"));
+  for (const candidate of [fork.slice(0, 1), fork])
+    assert.throws(
+      () => verifyContinuity(candidate, sign(candidate), publicKey, prior),
+      /Checkpoint mismatch/,
+    );
+  for (const pair of [
+    [prior, prior],
+    [latest, latest],
+  ])
+    assert.throws(
+      () =>
+        verifyContinuity(
+          rows,
+          { ...latest, signature: pair[0].signature },
+          publicKey,
+          { ...prior, signature: pair[1].signature },
+        ),
+      /Invalid signature/,
+    );
+});

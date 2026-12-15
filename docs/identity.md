@@ -56,3 +56,15 @@ actorport verify history.json checkpoint.json witness.public.pem attempts.json
 The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each signed history version must have exactly one committed outcome with the same attempt ID, command ID, caller, time and request digest. Attempt IDs must be unique. A retry can add a duplicate outcome with its own attempt ID. Archived 0.1.0 outcomes need no intake records.
 
 The checkpoint covers history only. This check cannot prove that all unsuccessful or duplicate attempts were exported. It cannot resolve interrupted attempts. If a commit occurred between exports, collect both again and obtain a matching checkpoint. Omitting the attempts argument preserves history-only verification. The published 0.1.0 CLI ignores extra arguments. Use the tested development build for this check.
+
+## Check continuity between signed exports
+
+A valid signature alone cannot distinguish an old export from a current one. Keep the highest verified checkpoint for each actor outside the exporting service. With this development build, compare a candidate export against that saved checkpoint using the same trusted public key.
+
+```sh
+actorport verify-continuity history.json candidate.json witness.public.pem saved.json attempts.json
+```
+
+The SDK equivalent is `verifyContinuity(entries, candidate, publicKey, saved, attempts)`. Both interfaces accept an optional attempts array or file for the commit checks above. The verifier checks the candidate against the full history and the saved checkpoint against the corresponding prefix. It accepts an identical head on retry. It rejects an older candidate or a changed prefix, even if the candidate has a valid signature.
+
+Preserve the saved checkpoint on failure. After success, retain the newer signed checkpoint independently. The printed head omits the signature. This check cannot detect a newer checkpoint that the reviewer has never seen. Obtain the latest checkpoint independently to establish freshness. Key changes require separate verification. Archived 0.1.0 records need no conversion. The published CLI lacks this command.

@@ -235,6 +235,19 @@ export function verifyHistory(
   return head;
 }
 
+export function verifyContinuity(
+  entries: Entry[],
+  proof: ReturnType<typeof checkpoint>,
+  publicKey: string,
+  trusted: ReturnType<typeof checkpoint>,
+  records?: unknown,
+) {
+  const head = verifyHistory(entries, proof, publicKey, records);
+  check(head.version >= trusted.version, "Stale checkpoint");
+  verifyHistory(entries.slice(0, trusted.version), trusted, publicKey);
+  return head;
+}
+
 function checkCommitLinks(entries: Entry[], records: unknown) {
   check(Array.isArray(records), "Expected an attempt array");
   const seen = new Set<string>();

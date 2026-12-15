@@ -3,7 +3,13 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { generateKeyPairSync } from "node:crypto";
 import { userInfo } from "node:os";
-import { inspect, verifyHistory, checkpoint, replay } from "./index";
+import {
+  inspect,
+  verifyHistory,
+  verifyContinuity,
+  checkpoint,
+  replay,
+} from "./index";
 import { execute } from "./service";
 const read = (path: string) => readFileSync(path, "utf8");
 const json = (path: string) => JSON.parse(read(path));
@@ -27,7 +33,7 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
@@ -46,6 +52,21 @@ async function main() {
     return;
   }
   if (op === "sign") return print(checkpoint(json(actor), read(arg)));
+  if (op === "verify-continuity") {
+    if (args.length !== 5 && args.length !== 6)
+      throw Error(
+        "Expected HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS]",
+      );
+    return print(
+      verifyContinuity(
+        json(actor),
+        json(arg),
+        read(extra),
+        json(args[4]),
+        args.length === 6 ? json(args[5]) : undefined,
+      ),
+    );
+  }
   if (op === "verify")
     return print(
       verifyHistory(

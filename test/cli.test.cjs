@@ -62,6 +62,32 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     "../attempts.json",
   ];
   assert.equal(invoke(...verify).version, 5);
+  fs.writeFileSync(path.join(root, "first.json"), JSON.stringify([first]));
+  fs.writeFileSync(
+    path.join(root, "prior.json"),
+    run("sign", "../first.json", "../key.private.pem"),
+  );
+  const continuity = [
+    "verify-continuity",
+    ...verify.slice(1, 4),
+    "../prior.json",
+  ];
+  assert.equal(invoke(...continuity, "../attempts.json").version, 5);
+  assert.throws(
+    () =>
+      run(
+        "verify-continuity",
+        "../first.json",
+        "../prior.json",
+        "../key.public.pem",
+        "../proof.json",
+      ),
+    /Stale checkpoint/,
+  );
   fs.writeFileSync(path.join(root, "attempts.json"), "[]");
+  assert.throws(
+    () => run(...continuity, "../attempts.json"),
+    /Missing committed attempt/,
+  );
   assert.throws(() => run(...verify), /Missing committed attempt/);
 });
