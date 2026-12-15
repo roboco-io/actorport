@@ -10,6 +10,20 @@ import { canonical, type Store } from "./index";
 const db = new DynamoDBClient();
 const TableName = process.env.ACTOR_TABLE!;
 export class CloudStore implements Store {
+  async hasRecords(a: string) {
+    const { Count } = await db.send(
+      new QueryCommand({
+        TableName,
+        KeyConditionExpression: "actor = :a",
+        ExpressionAttributeValues: { ":a": { S: a } },
+        ConsistentRead: true,
+        Select: "COUNT",
+        Limit: 1,
+      }),
+    );
+    if (Count === undefined) throw Error("Missing actor record count");
+    return Count > 0;
+  }
   async get(a: string, k: string) {
     const { Item } = await db.send(
       new GetItemCommand({

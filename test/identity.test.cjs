@@ -689,3 +689,23 @@ test("each stored record type independently blocks a fresh cutover", async (t) =
     await assert.rejects(checkEmpty(db, actor), /Actor already has records/);
   }
 });
+
+test("an unknown restored key blocks cutover only for its own actor", async (t) => {
+  const { checkEmpty } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const actor = "tenant:red/counter";
+  await db.insert(actor, { "V0000000000000001": { state: 7 } });
+  const other = "tenant:blue/counter";
+  assert.deepEqual(await checkEmpty(db, other), { actor: other, empty: true });
+  await assert.rejects(checkEmpty(db, actor), /Actor already has records/);
+  assert.deepEqual(await db.get(actor, "V0000000000000001"), { state: 7 });
+});
+
+test("cutover requires a store that checks the entire partition", async (t) => {
+  const { checkEmpty } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  db.hasRecords = undefined;
+  await assert.rejects(checkEmpty(db, "x"), /Store cannot check/);
+});

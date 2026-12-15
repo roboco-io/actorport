@@ -22,6 +22,8 @@ export type Entry = {
   hash: string;
 };
 export interface Store {
+  // Required for checkEmpty. Include keys outside the current record format.
+  hasRecords?(actor: string): Promise<boolean>;
   get(actor: string, key: string): Promise<any>;
   list(
     actor: string,
@@ -147,13 +149,11 @@ async function checkStoredLink(db: Store, entry: Entry, actor: string) {
   checkStored(previous, actor);
 }
 
-// Pause writes during cutover. These reads do not share a snapshot.
+// Pause writes during cutover. The probe does not reserve the actor.
 export async function checkEmpty(db: Store, actor: string) {
   validateId(actor);
-  for (const prefix of ["v", "c", "i", "a"]) {
-    const rows = await db.list(actor, prefix, true);
-    check(rows.length === 0, "Actor already has records");
-  }
+  check(db.hasRecords, "Store cannot check the actor partition");
+  check((await db.hasRecords(actor)) === false, "Actor already has records");
   return { actor, empty: true };
 }
 

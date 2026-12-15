@@ -11,6 +11,11 @@ export class LocalStore implements Store {
   close() {
     this.db.close();
   }
+  async hasRecords(a: string) {
+    return !!this.db
+      .prepare("SELECT 1 FROM records WHERE actor=? LIMIT 1")
+      .get(a);
+  }
   async get(a: string, k: string) {
     const row = this.db
       .prepare("SELECT data FROM records WHERE actor=? AND k=?")
