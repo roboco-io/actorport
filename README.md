@@ -2,28 +2,94 @@
 
 **Stateful serverless actors with verifiable history.**
 
-ActorPort is a Roboco research project exploring how to run virtual actors on AWS managed services. Its primary goal is auditability. For any state change, an operator should be able to identify who requested it, reproduce the result, and provide evidence that an independent verifier can check.
+ActorPort is a TypeScript SDK and CLI for running pure state transitions locally or on AWS. It records the command, caller label and resulting state together. You can replay an earlier version or verify an exported history offline.
 
-**Status** — Research and design. No runtime or SDK has been released.
+**v0.1.0 Developer Preview** · Node.js 24 · Apache-2.0
 
-## Design goals
+Use disposable data. The preview trusts caller labels and reducer code. It does not provide immutable retention or production-grade audit controls. Read the [trust and recovery boundaries](docs/design.md) before deploying.
 
-- Trace each command from its authenticated caller through every attempt to the outcome and any committed state changes.
-- Restore a past version and replay commands without repeating external effects.
-- Protect retained history against modification and let independent verifiers detect altered or missing records.
-- Support working sets larger than 128 MB and recover on a fresh worker.
+## Try it locally
 
-See the [Histrio paper and source review](research/histrio/README.md) for reproducible checks and [proposed acceptance tests](research/histrio/README.md#acceptance-tests-for-actorport).
+Install the npm package from the [GitHub release](https://github.com/roboco-io/actorport/releases/tag/v0.1.0). No AWS account is required.
+
+```sh
+npm install -g https://github.com/roboco-io/actorport/releases/download/v0.1.0/roboco-io-actorport-0.1.0.tgz
+actorport init my-app
+cd my-app
+actorport dev
+actorport call counter request-1 '{"add":3}'
+actorport call counter request-1 '{"add":3}'
+actorport call counter request-2 '{"add":4,"scratchMiB":256}'
+actorport attempts counter
+actorport replay counter 1
+actorport replay counter
+```
+
+The second call returns the original result. The three attempts produce two committed versions. Replay returns 3 at version 1 and 7 at version 2. The last command allocates a temporary 256 MiB buffer during execution and replay. Omit `scratchMiB` on smaller machines.
+
+`actorport dev` runs a one-shot smoke check against the separate demo actor. The CLI runs in the current project directory. SQLite persists state under `.actorport/`. Node may print an experimental SQLite warning. Use `actorport --help` for command syntax.
+
+## Verify history outside the runtime
+
+```sh
+actorport history counter > history.json
+actorport keygen ../witness
+actorport sign history.json ../witness.private.pem > checkpoint.json
+actorport verify history.json checkpoint.json ../witness.public.pem
+```
+
+Expect version 2 and a SHA-256 digest. A failed verification exits nonzero. Keep the private key outside your project. An independent reviewer needs only the CLI, export, trusted public key and latest trusted checkpoint. Keep all real exports out of source control.
+
+## Write an actor
+
+Edit the generated `actor.ts`. Run `npm install` inside the generated app to install the SDK locally for type checking. Choose a new actor ID for a new state schema.
+
+```ts
+import type { Actor } from '@roboco-io/actorport'
+
+const counter: Actor<number, { add: number }> = {
+  version: 'counter-1',
+  initial: 0,
+  reduce: (state, command) => state + command.add,
+}
+export default counter
+```
+
+For direct local SDK use, import `invoke` from `@roboco-io/actorport` and `LocalStore` from `@roboco-io/actorport/local`.
+
+```ts
+const db = new LocalStore('example.sqlite')
+try {
+  const entry = await invoke(db, counter, 'counter', 'request-1', { add: 3 }, 'demo')
+  console.log(entry.state)
+} finally {
+  db.close()
+}
+```
+
+## Deploy a disposable AWS stack
+
+Use an AWS profile with permission to deploy into a CDK-bootstrapped account and region. Confirm the active account first. Deployment incurs AWS charges. The CLI provisions a private Lambda function, execution role, log group and DynamoDB table. Local history stays local.
+
+```sh
+export AWS_REGION=ap-northeast-2
+aws sts get-caller-identity
+actorport deploy 2048
+actorport --aws call counter request-1 '{"add":3}'
+actorport --aws history counter
+actorport --aws replay counter
+actorport destroy
+```
+
+The first deployment fixes the memory size in MiB for this stack. Keep `.actorport/stack.json` and the output file for subsequent commands. The last command prints a confirmation command containing the generated stack name and exits without deleting data. Export anything you need, then run the printed command with the original AWS profile and region. **Confirmed teardown deletes the remote history and logs.** CDK bootstrap assets remain in the account.
+
+For an existing CDK app, import `ActorPort` from `@roboco-io/actorport/cdk` and instantiate `new ActorPort(stack, 'Actors', { entry: 'actor.ts', memoryMiB: 2048 })`. The construct retains the table and logs by default. Grant clients access with `runtime.worker.grantInvoke(principal)`. The Lambda accepts JSON such as `{"op":"call","actor":"counter","id":"request-1","command":{"add":3},"caller":"demo"}`.
 
 ## Development
 
-See the [engineering guide](AGENTS.md) for pstack workflows. To reproduce the Histrio findings with Git, Go and network access, run `sh research/histrio/verify.sh`. A successful comparison confirms the recorded upstream behavior.
+Run `npm ci` and `npm test` from the checkout. Use `npm pack` to build an installable archive. The [engineering guide](AGENTS.md) covers pstack workflows. See the [Histrio review](research/histrio/README.md) and [commit safety model](spec/README.md) for research and proposed acceptance tests. The model includes recipient work that this release does not implement.
 
-## Documentation
-
-Write all official ActorPort documentation in English. We plan to add multilingual support later.
-
-Check the [commit safety model](spec/README.md) with `python3 spec/check.py`. The model covers the proposed design only.
+Write official documentation in English. Multilingual documentation is planned for a later release.
 
 ## Planned counter baseline
 

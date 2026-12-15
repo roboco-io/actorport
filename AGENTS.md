@@ -1,6 +1,6 @@
 # ActorPort engineering guide
 
-Read [README.md](README.md) and the [acceptance tests](research/histrio/README.md#acceptance-tests-for-actorport) first. Write all official documentation in English. Identify proposals, measured results and shipped behavior separately. ActorPort is in research and design.
+Read [README.md](README.md) and the [acceptance tests](research/histrio/README.md#acceptance-tests-for-actorport) first. Write all official documentation in English. Identify proposals, measured results and shipped behavior separately. ActorPort is a Developer Preview.
 
 ## Working with pstack
 
@@ -30,6 +30,6 @@ For future runtime changes, exercise the affected guarantees:
 - Check edits, gaps, reordering and tail deletion against an independently obtained checkpoint.
 - Measure working memory separately from persisted state and report concurrent actors per worker.
 
-When a runnable runtime exists, use `pstack:create-verification-skill` to capture a real end-to-end path. For a specified commit or recovery protocol, use `pstack:create-formal-verification-skill` to check its invariants. State which properties remain unverified.
+Use the project skill `verify-actorport` for SDK and CLI releases. Maintain the formal checks separately from runtime acceptance tests.
 
 Keep competitor research separate from deployed performance tests. Use AWS CDK for infrastructure and document the deployment scope, workload and teardown when running cloud experiments.
