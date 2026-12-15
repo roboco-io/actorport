@@ -29,6 +29,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./architecture.css" />
+    <script src="./architecture.js" defer></script>
     <script src="./port.js" defer></script>
     <script src="./demo.js" defer></script>
   </head>
@@ -54,8 +56,8 @@
           ><img src="./mark.svg" width="38" height="34" alt="" />ActorPort</a
         >
         <div class="links">
-          <a href="#cases">Use cases</a><a href="#compare">Compare</a
-          ><a href="#quickstart">Quickstart</a
+          <a href="#cases">Use cases</a><a href="#architecture">Architecture</a
+          ><a href="#compare">Compare</a><a href="#quickstart">Quickstart</a
           ><a
             href="https://github.com/roboco-io/actorport/blob/main/docs/design.md"
             >Docs ↗</a
@@ -182,6 +184,170 @@
             Run example ↗
           </button>
         </article>
+      </section>
+      <section id="architecture" aria-labelledby="arch-title">
+        <div class="wrap">
+          <div class="arch-heading">
+            <div>
+              <h2 id="arch-title">Architecture</h2>
+              <p>
+                One TypeScript reducer runs in both environments. Select a
+                component to explore its role in ActorPort v0.1.0.
+              </p>
+            </div>
+            <div
+              class="arch-switch"
+              role="group"
+              aria-label="Execution environment"
+            >
+              <button aria-pressed="true" data-env="local">Local</button>
+              <button aria-pressed="false" data-env="aws">AWS</button>
+            </div>
+          </div>
+          <div class="dock">
+            <div
+              class="stations"
+              role="group"
+              aria-label="Architecture components"
+            >
+              <button aria-pressed="true" data-station="0">
+                <svg viewBox="0 0 64 48" aria-hidden="true">
+                  <path
+                    fill="#0a2853"
+                    d="M10 4h44v31H36v5h10v4H18v-4h10v-5H10z"
+                  />
+                  <path fill="#4081fc" d="M12 6h40v27H12z" />
+                  <path fill="#d9f3ff" d="M14 8h36v21H14z" />
+                  <path
+                    fill="#1245ae"
+                    d="M18 12h4v3h3v3h3v3h-3v3h-3v2h-4v-4h3v-5h-3zm12 10h10v3H30z"
+                  />
+                  <path fill="#65e6c9" d="M45 30h4v2h-4z" />
+                </svg>
+                <strong>CLI</strong><span>Client</span>
+              </button>
+              <button aria-pressed="false" data-station="1">
+                <svg viewBox="0 0 64 48" aria-hidden="true">
+                  <path
+                    fill="#133561"
+                    d="M8 11h48v4H8zm31-9h6v36h-6zM33 42l6-15h6l7 15h4v3H28v-3z"
+                  />
+                  <path
+                    fill="none"
+                    stroke="#123364"
+                    stroke-width="2"
+                    d="M9 12 42 3l13 10M20 15v10m5-10v10"
+                  />
+                  <path
+                    fill="#2785f5"
+                    d="M40 4h3v27h-3zm-30 8h44v2H10zM37 17h12v7H37zM33 42l8-11h2l6 11z"
+                  />
+                  <path fill="#c3eeff" d="M36 18h8v4h-8zM39 42l3-6 3 6z" />
+                  <path fill="#0a2853" d="M6 25h29v16H6z" />
+                  <path fill="#ff733f" d="M8 27h25v12H8z" />
+                  <path
+                    fill="#b73719"
+                    d="M12 29h2v8h-2zm5 0h2v8h-2zm5 0h2v8h-2zm5 0h2v8h-2z"
+                  />
+                </svg>
+                <strong>Node.js</strong><span>Runtime</span>
+              </button>
+              <button aria-pressed="false" data-station="2">
+                <svg viewBox="0 0 64 48" aria-hidden="true">
+                  <path fill="#0a2853" d="M3 24h58v19H3zM17 7h30v19H17z" />
+                  <path fill="#1f6af6" d="M19 9h26v15H19zM5 26h26v15H5z" />
+                  <path fill="#21bcb5" d="M33 26h26v15H33z" />
+                  <path
+                    fill="#9ce4ff"
+                    d="M19 9h26v3H19zM5 26h26v3H5zm28 0h26v3H33z"
+                  />
+                  <path
+                    stroke="#103f8b"
+                    stroke-width="2"
+                    d="M24 14v8m5-8v8m5-8v8m5-8v8M10 31v8m5-8v8m5-8v8m5-8v8M38 31v8m5-8v8m5-8v8m5-8v8"
+                  />
+                </svg>
+                <strong>SQLite</strong><span>Storage</span>
+              </button>
+              <button aria-pressed="false" data-station="3">
+                <svg viewBox="0 0 64 48" aria-hidden="true">
+                  <path fill="#0a2853" d="M14 4h27v4h5v5h4v31H14z" />
+                  <path fill="#faffff" d="M16 6h22v10h10v26H16z" />
+                  <path
+                    fill="#63b1ff"
+                    d="M40 8h3v4h4v2h-7zM20 12h13v3H20zm0 7h19v3H20zm0 7h11v3H20zm0 7h8v3h-8z"
+                  />
+                  <path
+                    fill="#0a2853"
+                    d="M41 21h6v2h10v14h-4v4h-4v3H39v-3h-4v-4h-4V23h10z"
+                  />
+                  <path
+                    fill="#22ceae"
+                    d="M41 24h6v2h7v10h-4v3h-4v3h-5v-3h-4v-3h-3V26h7z"
+                  />
+                  <path
+                    fill="none"
+                    stroke="#0a2853"
+                    stroke-width="3"
+                    d="m38 31 5 5 7-8"
+                  />
+                </svg>
+                <strong>Verifier</strong><span>Offline</span>
+              </button>
+            </div>
+            <div class="rail" aria-hidden="true"><i></i></div>
+            <div class="inspector" aria-live="polite">
+              <strong id="station-title">Client command</strong>
+              <p id="station-info">
+                The CLI passes the actor ID, command ID, caller label and JSON
+                input to the local runtime.
+              </p>
+            </div>
+          </div>
+          <div class="walk" id="command">
+            <h3>How a command works</h3>
+            <div class="arch-switch" role="group" aria-label="Command scenario">
+              <button data-scenario="normal" aria-pressed="true">
+                New command
+              </button>
+              <button data-scenario="duplicate" aria-pressed="false">
+                Duplicate
+              </button>
+              <button data-scenario="lost" aria-pressed="false">
+                Lost reply
+              </button>
+            </div>
+          </div>
+          <div class="trace">
+            <div class="playback">
+              <button id="play">▶ Play</button>
+              <div class="ticks" role="group" aria-label="Jump to step"></div>
+              <button id="prev" aria-label="Previous step">←</button>
+              <button id="next" aria-label="Next step">→</button>
+            </div>
+            <div class="frame" aria-live="polite" aria-atomic="true">
+              <div>
+                <span id="step-location"></span>
+                <h4 id="step-title">Send the command</h4>
+                <p id="step-detail">The client asks the counter to add 3.</p>
+              </div>
+              <div class="reading">
+                <span>Stored counter</span><output id="stored">0</output
+                ><span id="revision">Initial state</span>
+              </div>
+            </div>
+          </div>
+          <div class="arch-foot">
+            <span
+              >This walkthrough simulates the command path in your
+              browser.</span
+            ><a
+              class="textlink"
+              href="https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L64-L140"
+              >Read the implementation ↗</a
+            >
+          </div>
+        </div>
       </section>
       <section class="comparison" id="compare">
         <div class="wrap">
