@@ -10,6 +10,8 @@ export function checkIdentity(c: IdentityConfig) {
   if (!c?.audience || typeof c.audience !== "string")
     throw Error("Missing identity audience");
   for (const value of [c.issuer, c.jwksUri]) {
+    if (typeof value !== "string")
+      throw Error("Use HTTPS identity endpoints as strings");
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.hash)
       throw Error("Use HTTPS identity endpoints");

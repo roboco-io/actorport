@@ -165,3 +165,19 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   );
   assert.equal(fetchKeys.mock.callCount(), 4);
 });
+
+test("retained identity requires one issuer and one JWKS URL as strings", () => {
+  const config = {
+    issuer: "https://one.example",
+    audience: "ap",
+    jwksUri: "https://one.example/keys",
+  };
+  for (const patch of [
+    { issuer: [config.issuer, "https://two.example"] },
+    { jwksUri: [config.jwksUri] },
+  ])
+    assert.throws(
+      () => authorizer({ ...config, ...patch }),
+      /HTTPS identity endpoints/,
+    );
+});
