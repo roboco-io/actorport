@@ -444,3 +444,36 @@ for (const field of ["outcome", "version"]) {
     assert.deepEqual(await db.list("x", "v"), [entry]);
   });
 }
+
+for (const field of ["state", "command"]) {
+  test(`restored entries require explicit ${field} even with a matching digest`, async (t) => {
+    const { digest, history } = require("../dist");
+    const db = new LocalStore(":memory:");
+    t.after(() => db.close());
+    const actor = { version: "one", initial: null, reduce: () => null };
+    const send = (id) => invoke(db, actor, "x", id, null, "a");
+    const first = await send("first");
+    assert.equal(replay(actor, await history(db, "x")), null);
+    const { hash, ...data } = first;
+    delete data[field];
+    const broken = { ...data, hash: digest(data) };
+    const receipt = await db.get("x", "cfirst");
+    const update = db.db.prepare(
+      "UPDATE records SET data=? WHERE actor='x' AND k=?",
+    );
+    update.run(JSON.stringify(broken), "v0000000000000001");
+    update.run(JSON.stringify({ ...receipt, hash: broken.hash }), "cfirst");
+    const { privateKey } = generateKeyPairSync("ed25519");
+    assert.throws(() => checkpoint([broken], privateKey), /Invalid history/);
+    assert.throws(() => replay(actor, [broken]), /Invalid history/);
+    await assert.rejects(history(db, "x"), /Invalid history/);
+    for (const id of ["first", "next"])
+      await assert.rejects(send(id), /Stored entry integrity failure/);
+    assert.deepEqual(await db.list("x", "v"), [broken]);
+    assert.equal(await db.get("x", "cnext"), undefined);
+    update.run(JSON.stringify(first), "v0000000000000001");
+    update.run(JSON.stringify(receipt), "cfirst");
+    assert.deepEqual(await send("first"), first);
+    assert.equal((await send("next")).version, 2);
+  });
+}

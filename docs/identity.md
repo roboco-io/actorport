@@ -51,6 +51,10 @@ For a fresh cutover, pause preview writes and resolve outstanding retries on the
 
 ### Check the source export
 
+Each history entry must contain both `command` and `state`. Explicit JSON `null` is valid for either field. Earlier development builds could sign an incomplete export if its hashes were recomputed after a field was lost. The development SDK now rejects these entries during history reads, signing, verification and replay. It also rejects an incomplete head on a new call or an incomplete original entry on a matching retry.
+
+On failure, pause cutover and compare the original records and receipts with an independent backup. Do not fill missing fields with `null`. After recovery, repeat verification against the trusted checkpoint and reconcile unresolved intakes before resuming traffic. Native 0.1.0 records need no conversion.
+
 The development SDK’s `history(db, actor)` and the worker’s history operation check each storage key against the entry version. New commands check only the current head key. The built-in stores report `History key mismatch` if, for example, version 2 occupies the slot for version 4. Earlier builds could return this chain and append to it. Custom stores must call the optional `list` callback for each returned row to enforce this check.
 
 Pause writes and compare the stored keys and entries with a trusted backup before repair. An export omits storage keys. A failed head check leaves an unresolved intake without a new transition or receipt. After repair, verify history and retry with the same caller, command ID and payload. Existing receipts still use direct lookup. A successful duplicate does not validate the head.
