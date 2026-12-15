@@ -17,8 +17,8 @@
       property="og:description"
       content="A TypeScript SDK and CLI for building, replaying and verifying serverless actors."
     />
-    <link rel="canonical" href="https://roboco.io/actorport/" />
-    <meta property="og:image" content="https://roboco.io/actorport/share.png" />
+    <link rel="canonical" href="https://actorport.roboco.io/" />
+    <meta property="og:image" content="https://actorport.roboco.io/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" />
     <link
@@ -409,7 +409,7 @@ set -e
 npm install -g @roboco/actorport@0.1.0
 actorport init ap-inventory
 cd ap-inventory
-curl -fsSL https://roboco.io/actorport/examples/inventory.ts -o actor.ts
+curl -fsSL https://actorport.roboco.io/examples/inventory.ts -o actor.ts
 actorport call sku-42 order-9 '{"reserve":3}'
 actorport call sku-42 order-9 '{"reserve":3}'
 actorport attempts sku-42
@@ -449,7 +449,7 @@ set -e
 npm install -g @roboco/actorport@0.1.0
 actorport init ap-release
 cd ap-release
-curl -fsSL https://roboco.io/actorport/examples/release.ts -o actor.ts
+curl -fsSL https://actorport.roboco.io/examples/release.ts -o actor.ts
 actorport call build-84 submit '{"moveTo":"review"}'
 actorport call build-84 approve '{"moveTo":"approved"}'
 actorport replay build-84 1
@@ -494,7 +494,7 @@ set -e
 npm install -g @roboco/actorport@0.1.0
 actorport init ap-raster
 cd ap-raster
-curl -fsSL https://roboco.io/actorport/examples/raster.ts -o actor.ts
+curl -fsSL https://actorport.roboco.io/examples/raster.ts -o actor.ts
 actorport call frame-1 scan-1 '{"threshold":127}'
 actorport replay frame-1 1
 )</code></pre>
