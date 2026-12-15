@@ -256,8 +256,24 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
       assert.equal(fetchKeys.mock.callCount(), 1);
     }
   }
-  // Tokens for another service must leave the refresh available for rollover.
+  // Invalid identities must leave the refresh available for rollover.
+  const actor = "x".repeat(190); // tenant:red/ would exceed 200 characters.
+  for (const op of ["call", "history", "attempts", "check-empty"]) {
+    const token = await next.sign("next", { permissions: [op + ":" + actor] });
+    await assert.rejects(
+      authorize({ token, op, actor, id: "one", command: 5 }),
+      /Unauthorized/,
+    );
+    assert.equal(fetchKeys.mock.callCount(), 1);
+  }
+  // Reject malformed principals and tokens for another service.
   for (const claims of [
+    { tenant: undefined },
+    { tenant: "bad/tenant" },
+    { tenant: "x".repeat(65) },
+    { sub: undefined },
+    { sub: " " },
+    { sub: 42 },
     { iss: "https://other.example.org" },
     { aud: "other" },
     { aud: ["other"] },

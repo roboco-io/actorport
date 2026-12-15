@@ -25,6 +25,16 @@ export function checkIdentity(c: IdentityConfig) {
 function qualify(tenant: string, actor: string) {
   return validateId("tenant:" + tenant + "/" + actor);
 }
+function qualifyPrincipal(tenant: unknown, sub: unknown, actor: string) {
+  if (
+    typeof tenant !== "string" ||
+    !/^[a-zA-Z0-9_-]{1,64}$/.test(tenant) ||
+    typeof sub !== "string" ||
+    !sub.trim()
+  )
+    throw Error();
+  return qualify(tenant, actor);
+}
 export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
   // Bind verification and caller hashing to the same settings as the key cache.
   const c = {
@@ -49,7 +59,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
     permissions.includes(required);
   // Reject malformed encodings before a fetch can start the JWKS cooldown.
   const resolveKey =
-    (required: string): JWTVerifyGetKey =>
+    (required: string, actor: string): JWTVerifyGetKey =>
     (header, token) => {
       if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
       // The decoder also accepts padding and non-URL characters.
@@ -75,6 +85,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
             ("nbf" in claims && !Number.isFinite(claims.nbf))
           )
             throw Error();
+          qualifyPrincipal(claims.tenant, claims.sub, actor);
         }
       }
       return keys(header, token);
@@ -92,25 +103,22 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       const command = input.command;
       if (op === "call" && command === undefined) throw Error();
       const required = op + ":" + actor;
-      const { payload } = await jwtVerify(input.token, resolveKey(required), {
-        issuer: c.issuer,
-        audience: c.audience,
-        algorithms: ["RS256"],
-        requiredClaims: ["exp", "sub", "iat", "tenant"],
-        maxTokenAge: "1h",
-      });
+      const { payload } = await jwtVerify(
+        input.token,
+        resolveKey(required, actor),
+        {
+          issuer: c.issuer,
+          audience: c.audience,
+          algorithms: ["RS256"],
+          requiredClaims: ["exp", "sub", "iat", "tenant"],
+          maxTokenAge: "1h",
+        },
+      );
       // jwtVerify checks membership. Require a dedicated audience as well.
       if (!dedicatedAudience(payload.aud)) throw Error();
       const { tenant, sub, permissions } = payload;
-      if (
-        typeof tenant !== "string" ||
-        !/^[a-zA-Z0-9_-]{1,64}$/.test(tenant) ||
-        typeof sub !== "string" ||
-        !sub.trim()
-      )
-        throw Error();
+      const qualified = qualifyPrincipal(tenant, sub, actor);
       if (!hasGrant(permissions, required)) throw Error();
-      const qualified = qualify(tenant, actor);
       return {
         actor: qualified,
         op,
