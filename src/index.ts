@@ -23,7 +23,12 @@ export type Entry = {
 };
 export interface Store {
   get(actor: string, key: string): Promise<any>;
-  list(actor: string, prefix: string, last?: boolean): Promise<any[]>;
+  list(
+    actor: string,
+    prefix: string,
+    last?: boolean,
+    checkRow?: (key: string, row: any) => void,
+  ): Promise<any[]>;
   insert(actor: string, items: Record<string, unknown>): Promise<boolean>;
 }
 export function canonical(x: any): string {
@@ -120,8 +125,15 @@ function checkAttemptRow(row: any, terminal: boolean) {
 
 export async function attempts(db: Store, actor: string) {
   validateId(actor);
-  const received = await db.list(actor, "i");
-  const outcomes = await db.list(actor, "a");
+  const read = (prefix: string) =>
+    db.list(actor, prefix, false, (key, row) => {
+      check(
+        isId(row?.attempt) && key === prefix + row.attempt,
+        "Attempt integrity failure",
+      );
+    });
+  const received = await read("i");
+  const outcomes = await read("a");
   for (const outcome of outcomes) checkAttemptRow(outcome, true);
   const byAttempt = new Map(outcomes.map((a) => [a.attempt, a]));
   check(byAttempt.size === outcomes.length, "Attempt integrity failure");

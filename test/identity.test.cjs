@@ -189,6 +189,8 @@ test("verified tenant and subject override caller labels on every operation", as
   // An attempts-only grant must never return restored history payloads.
   const [intake] = await db.list(result.actor, "i");
   for (const [tenant, key, row] of [
+    ["amber", "i" + first.attempt, intake],
+    ["violet", "a" + first.attempt, red[0]],
     ["green", "a" + result.attempt, result],
     ["yellow", "i" + intake.attempt, { ...intake, command: result.command }],
     ["orange", "a" + red[0].attempt, { ...red[0], state: result.state }],

@@ -17,14 +17,23 @@ export class LocalStore implements Store {
       .get(a, k);
     return row && JSON.parse(String(row.data));
   }
-  async list(a: string, p: string, last = false) {
+  async list(
+    a: string,
+    p: string,
+    last = false,
+    checkRow?: (key: string, row: any) => void,
+  ) {
     return this.db
       .prepare(
-        "SELECT data FROM records WHERE actor=? AND substr(k,1,1)=? ORDER BY k " +
+        "SELECT k,data FROM records WHERE actor=? AND substr(k,1,1)=? ORDER BY k " +
           (last ? "DESC LIMIT 1" : "ASC"),
       )
       .all(a, p)
-      .map((r) => JSON.parse(String(r.data)));
+      .map((r) => {
+        const row = JSON.parse(String(r.data));
+        checkRow?.(String(r.k), row);
+        return row;
+      });
   }
   async insert(a: string, items: Record<string, unknown>) {
     this.db.exec("BEGIN IMMEDIATE");

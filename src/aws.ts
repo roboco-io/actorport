@@ -20,7 +20,12 @@ export class CloudStore implements Store {
     );
     return Item && JSON.parse(Item.data.S!);
   }
-  async list(a: string, p: string, last = false) {
+  async list(
+    a: string,
+    p: string,
+    last = false,
+    checkRow?: (key: string, row: any) => void,
+  ) {
     const result = [];
     let cursor: Record<string, AttributeValue> | undefined;
     do {
@@ -35,8 +40,11 @@ export class CloudStore implements Store {
           ExclusiveStartKey: cursor,
         }),
       );
-      for (const item of page.Items ?? [])
-        result.push(JSON.parse(item.data.S!));
+      for (const item of page.Items ?? []) {
+        const row = JSON.parse(item.data.S!);
+        checkRow?.(item.k.S!, row);
+        result.push(row);
+      }
       cursor = page.LastEvaluatedKey;
     } while (!last && cursor);
     return result;
