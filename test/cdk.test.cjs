@@ -110,3 +110,21 @@ test("a blank audience stops retained deployment before resource creation", () =
   );
   assert.equal(stack.node.findChild("Actors").node.children.length, 0);
 });
+
+test("a missing JWKS host stops deployment before resource creation", () => {
+  const assert = require("node:assert/strict");
+  const stack = new Stack(new App(), "MissingHost");
+  assert.throws(
+    () =>
+      new ActorPort(stack, "Actors", {
+        entry: "examples/actor.ts",
+        identity: {
+          issuer: "https://example.org",
+          audience: "ap",
+          jwksUri: "https:///keys",
+        },
+      }),
+    /HTTPS identity endpoints/,
+  );
+  assert.equal(stack.node.findChild("Actors").node.children.length, 0);
+});

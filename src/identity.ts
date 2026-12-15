@@ -12,6 +12,9 @@ export function checkIdentity(c: IdentityConfig) {
   for (const value of [c.issuer, c.jwksUri]) {
     if (typeof value !== "string")
       throw Error("Use HTTPS identity endpoints as strings");
+    // URL can reinterpret the first path segment as a missing host.
+    if (!/^https:\/\/[^/?#]/i.test(value) || /[\\\x00-\x20]/.test(value))
+      throw Error("Use HTTPS identity endpoints");
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.hash)
       throw Error("Use HTTPS identity endpoints");

@@ -302,6 +302,11 @@ test("retained identity requires one issuer and one JWKS URL as strings", () => 
   for (const patch of [
     { issuer: [config.issuer, "https://two.example"] },
     { jwksUri: [config.jwksUri] },
+    { jwksUri: "https:///keys" },
+    { issuer: "https:one.example" },
+    { jwksUri: "https:/one.example/keys" },
+    { issuer: "https://\\one.example" },
+    { jwksUri: "https://\n/keys" },
   ])
     assert.throws(
       () => authorizer({ ...config, ...patch }),
