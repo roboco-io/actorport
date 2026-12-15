@@ -15,6 +15,8 @@ const runtime = new ActorPort(stack, "Actors", {
 });
 ```
 
+The construct reads `issuer`, `audience` and `jwksUri` once and validates those values. Only those fields enter the worker's `ACTOR_IDENTITY` setting. Extra properties and custom `toJSON` methods are ignored. Before upgrading, compare the previous template's effective values with the new template. Resolve any differences before cutover. An issuer change affects caller digests and can cause retry conflicts. Review earlier templates and worker settings for unintended secrets.
+
 Omit `disposable` or set it to the boolean `false` for a retained stack. This branch rejects strings such as `"false"` before creating resources. Check JavaScript configuration and environment variables before upgrading. Earlier builds treated any nonempty string as true, which allowed a deployment without identity and selected deletion on teardown. Inspect the existing template before assuming that data is protected.
 
 Before upgrading a retained worker, configure the issuer to send only the ActorPort audience. For the example above, both `"aud": "actorport"` and `"aud": ["actorport"]` work. The worker rejects tokens that list multiple audiences for calls, history and attempt reads. Replace shared tokens before cutover. A rejected token creates no attempt. Retrying with a dedicated token preserves the original receipt when the issuer, tenant, subject, actor, command ID and payload match.

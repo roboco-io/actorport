@@ -26,19 +26,24 @@ export class ActorPort extends Construct {
     },
   ) {
     super(scope, id);
-    const { disposable = false } = options;
+    const { disposable = false, identity: config } = options;
+    const identity = config && {
+      issuer: config.issuer,
+      audience: config.audience,
+      jwksUri: config.jwksUri,
+    };
     if (typeof disposable !== "boolean")
       throw Error("disposable must be a boolean");
-    if (!disposable && !options.identity)
+    if (!disposable && !identity)
       throw Error("Retained stacks require identity configuration");
-    if (options.identity) checkIdentity(options.identity);
+    if (identity) checkIdentity(identity);
     const removalPolicy = disposable
       ? RemovalPolicy.DESTROY
       : RemovalPolicy.RETAIN;
     const type = d.AttributeType.STRING;
     this.table = new d.Table(
       this,
-      options.identity ? "TenantHistory" : "History",
+      identity ? "TenantHistory" : "History",
       {
         partitionKey: { name: "actor", type },
         sortKey: { name: "k", type },
@@ -64,7 +69,7 @@ export class ActorPort extends Construct {
             "const {CloudStore}=require(" +
               JSON.stringify(require.resolve("./aws")) +
               ");",
-            options.identity
+            identity
               ? "const authorize=require(" +
                 JSON.stringify(require.resolve("./identity")) +
                 ").authorizer(JSON.parse(process.env.ACTOR_IDENTITY));exports.handler=async input=>execute(new CloudStore(),def,await authorize(input));"
@@ -85,8 +90,8 @@ export class ActorPort extends Construct {
         memorySize: options.memoryMiB ?? 2048,
         environment: {
           ACTOR_TABLE: this.table.tableName,
-          ...(options.identity
-            ? { ACTOR_IDENTITY: JSON.stringify(options.identity) }
+          ...(identity
+            ? { ACTOR_IDENTITY: JSON.stringify(identity) }
             : {}),
         },
         logGroup: new logs.LogGroup(this, "Logs", {

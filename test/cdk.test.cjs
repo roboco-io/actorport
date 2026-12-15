@@ -68,3 +68,27 @@ test("retained cutover binds the worker to a separate table", () => {
   });
   assert.notEqual(retained, preview);
 });
+
+test("the worker receives only the validated identity fields", () => {
+  const assert = require("node:assert/strict");
+  const stack = new Stack(new App(), "IdentityFields");
+  const expected = {
+    issuer: "https://example.org",
+    audience: "ap",
+    jwksUri: "https://example.org/keys",
+  };
+  new ActorPort(stack, "Actors", {
+    entry: "examples/actor.ts",
+    identity: {
+      ...expected,
+      clientSecret: "unused",
+      toJSON() {
+        return { ...this, audience: "other-service" };
+      },
+    },
+  });
+  const template = Template.fromStack(stack);
+  const [worker] = Object.values(template.findResources("AWS::Lambda::Function"));
+  const variables = worker.Properties.Environment.Variables;
+  assert.deepEqual(JSON.parse(variables.ACTOR_IDENTITY), expected);
+});
