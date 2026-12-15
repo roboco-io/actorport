@@ -83,6 +83,8 @@ The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each
 
 Before cutover, stop on `Duplicate attempt mismatch`. Check that the exports cover the same actor and interval. Compare the retry with independent request logs. A matching duplicate shows consistency with a committed request. It cannot prove that a retry occurred.
 
+A `conflict` means that the command ID already committed with a different request. The verifier requires that ID in the signed history and a valid SHA-256 request digest that differs from the committed digest. Changing the caller or payload can cause a conflict. On `Conflict attempt mismatch`, pause cutover and compare the exports with independent request logs. A different digest alone cannot establish what the caller submitted. Archived 0.1.0 records need no conversion.
+
 The checkpoint covers history only. This check cannot prove that all unsuccessful or duplicate attempts were exported. It cannot resolve interrupted attempts. If a commit occurred between exports, collect both again and obtain a matching checkpoint. Omitting the attempts argument preserves history-only verification. The published 0.1.0 CLI ignores extra arguments. Use the tested development build for this check.
 
 ## Check continuity between signed exports

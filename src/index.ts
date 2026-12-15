@@ -258,6 +258,10 @@ export function verifyContinuity(
   return head;
 }
 
+function isRequestHash(value: unknown) {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
 export function reconcileAttempts(
   entries: Entry[],
   proof: ReturnType<typeof checkpoint>,
@@ -284,11 +288,7 @@ export function reconcileAttempts(
     const id = validateId(record.id);
     const attempt = validateId(record.attempt);
     validateId(record.caller);
-    check(
-      typeof record.requestHash === "string" &&
-        /^[a-f0-9]{64}$/.test(record.requestHash),
-      "Invalid request hash",
-    );
+    check(isRequestHash(record.requestHash), "Invalid request hash");
     const entry = byId.get(id);
     if (!entry) {
       unresolved.push({ id, attempt, status: "absent" } as const);
@@ -347,8 +347,17 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
   check(committed.size === entries.length, "Missing committed attempt");
   // Attempts can arrive in any order. Match retries only to verified commits.
   for (const record of records) {
-    if (record.outcome !== "duplicate") continue;
     const original = requests.get(record.id);
+    if (record.outcome === "conflict") {
+      check(
+        original &&
+          isRequestHash(record.requestHash) &&
+          original.requestHash !== record.requestHash,
+        "Conflict attempt mismatch",
+      );
+      continue;
+    }
+    if (record.outcome !== "duplicate") continue;
     check(
       original &&
         original.caller === record.caller &&

@@ -182,6 +182,41 @@ test("offline verification requires exactly one matching commit per transition",
   ])
     assert.throws(() => verify(changed), /attempt/i);
 });
+test("offline conflicts require a committed ID and a different request", async (t) => {
+  const { attempts } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const entry = await invoke(db, def, "counter", "one", 2, "a");
+  for (const [command, caller] of [
+    [3, "a"],
+    [2, "b"],
+  ])
+    await assert.rejects(
+      invoke(db, def, "counter", "one", command, caller),
+      /Command ID conflict/,
+    );
+  assert.deepEqual(await invoke(db, def, "counter", "one", 2, "a"), entry);
+  const rows = await db.list("counter", "v");
+  assert.deepEqual(rows, [entry]);
+  const logs = await attempts(db, "counter");
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const proof = checkpoint(rows, privateKey);
+  const verify = (records) => verifyHistory(rows, proof, publicKey, records);
+  assert.deepEqual(verify(logs.toReversed()), inspect(rows));
+  const conflicts = logs.filter((a) => a.outcome === "conflict");
+  assert.equal(conflicts.length, 2);
+  const retry = logs.find((a) => a.outcome === "duplicate");
+  for (const patch of [
+    { requestHash: retry.requestHash },
+    { id: "missing" },
+    { requestHash: "invalid" },
+  ])
+    assert.throws(
+      () =>
+        verify(logs.map((a) => (a === conflicts[0] ? { ...a, ...patch } : a))),
+      /Conflict attempt mismatch/,
+    );
+});
 test("offline continuity rejects signed rollbacks and replacement histories", async (t) => {
   const { verifyContinuity } = require("../dist");
   const db = new LocalStore(":memory:");
