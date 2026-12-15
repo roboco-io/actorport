@@ -10,10 +10,10 @@ Use disposable data. The preview trusts caller labels and reducer code. It does 
 
 ## Try it locally
 
-Install the npm package from the [GitHub release](https://github.com/roboco-io/actorport/releases/tag/v0.1.0). No AWS account is required.
+Install [@roboco/actorport](https://www.npmjs.com/package/@roboco/actorport) from npm. No AWS account is required.
 
 ```sh
-npm install -g https://github.com/roboco-io/actorport/releases/download/v0.1.0/roboco-io-actorport-0.1.0.tgz
+npm install -g @roboco/actorport@0.1.0
 actorport init my-app
 cd my-app
 actorport dev
@@ -45,7 +45,7 @@ Expect version 2 and a SHA-256 digest. A failed verification exits nonzero. Keep
 Edit the generated `actor.ts`. Run `npm install` inside the generated app to install the SDK locally for type checking. Choose a new actor ID for a new state schema.
 
 ```ts
-import type { Actor } from '@roboco-io/actorport'
+import type { Actor } from '@roboco/actorport'
 
 const counter: Actor<number, { add: number }> = {
   version: 'counter-1',
@@ -55,7 +55,7 @@ const counter: Actor<number, { add: number }> = {
 export default counter
 ```
 
-For direct local SDK use, import `invoke` from `@roboco-io/actorport` and `LocalStore` from `@roboco-io/actorport/local`.
+For direct local SDK use, import `invoke` from `@roboco/actorport` and `LocalStore` from `@roboco/actorport/local`.
 
 ```ts
 const db = new LocalStore('example.sqlite')
@@ -83,7 +83,7 @@ actorport destroy
 
 The first deployment fixes the memory size in MiB for this stack. Keep `.actorport/stack.json` and the output file for subsequent commands. The last command prints a confirmation command containing the generated stack name and exits without deleting data. Export anything you need, then run the printed command with the original AWS profile and region. **Confirmed teardown deletes the remote history and logs.** CDK bootstrap assets remain in the account.
 
-For an existing CDK app, import `ActorPort` from `@roboco-io/actorport/cdk` and instantiate `new ActorPort(stack, 'Actors', { entry: 'actor.ts', memoryMiB: 2048 })`. The construct retains the table and logs by default. Grant clients access with `runtime.worker.grantInvoke(principal)`. The Lambda accepts JSON such as `{"op":"call","actor":"counter","id":"request-1","command":{"add":3},"caller":"demo"}`.
+For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and instantiate `new ActorPort(stack, 'Actors', { entry: 'actor.ts', memoryMiB: 2048 })`. The construct retains the table and logs by default. Grant clients access with `runtime.worker.grantInvoke(principal)`. The Lambda accepts JSON such as `{"op":"call","actor":"counter","id":"request-1","command":{"add":3},"caller":"demo"}`.
 
 ## Development
 

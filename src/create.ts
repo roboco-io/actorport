@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+const pkg = require("../package.json");
 export function create(dir: string) {
   if (!dir) throw Error("Provide a new directory name");
   mkdirSync(dir);
@@ -12,10 +13,7 @@ export function create(dir: string) {
       {
         name: "actorport-app",
         private: true,
-        dependencies: {
-          "@roboco-io/actorport":
-            "https://github.com/roboco-io/actorport/releases/download/v0.1.0/roboco-io-actorport-0.1.0.tgz",
-        },
+        dependencies: { [pkg.name]: pkg.version },
       },
       null,
       2,

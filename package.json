@@ -1,5 +1,5 @@
 {
-  "name": "@roboco-io/actorport",
+  "name": "@roboco/actorport",
   "version": "0.1.0",
   "description": "Stateful serverless actors with verifiable history",
   "license": "Apache-2.0",

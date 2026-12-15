@@ -1,4 +1,4 @@
-import type { Actor } from "@roboco-io/actorport";
+import type { Actor } from "@roboco/actorport";
 
 const counter: Actor<number, { add: number; scratchMiB?: number }> = {
   version: "counter-1",

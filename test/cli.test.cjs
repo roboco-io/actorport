@@ -16,6 +16,14 @@ test("new users can create, recover, replay and verify offline", async (t) => {
       stdio: "pipe",
     });
   execFileSync(process.execPath, [cli, "init", cwd]);
+  const pkg = require("../package.json");
+  const app = JSON.parse(
+    fs.readFileSync(path.join(cwd, "package.json"), "utf8"),
+  );
+  assert.deepEqual(app.dependencies, { "@roboco/actorport": pkg.version });
+  assert.ok(
+    fs.readFileSync(path.join(cwd, "actor.ts"), "utf8").includes(pkg.name),
+  );
   const invoke = (...args) => JSON.parse(run(...args));
   assert.equal(invoke("dev").state, 1);
   const cmd = ["call", "x", "a", '{"add":3,"scratchMiB":256}'];
