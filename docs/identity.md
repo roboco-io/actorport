@@ -79,7 +79,9 @@ actorport attempts counter > attempts.json
 actorport verify history.json checkpoint.json witness.public.pem attempts.json
 ```
 
-The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each signed history version must have exactly one committed outcome with the same attempt ID, command ID, caller, time and request digest. Attempt IDs must be unique. A retry can add a duplicate outcome with its own attempt ID. Archived 0.1.0 outcomes need no intake records.
+The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each signed history version must have exactly one committed outcome with the same attempt ID, command ID, caller, time and request digest. Attempt IDs must be unique. Each duplicate outcome must have its own attempt ID and match a committed command by ID, caller and request digest. The verifier accepts attempts in any order. Archived 0.1.0 outcomes need no intake records.
+
+Before cutover, stop on `Duplicate attempt mismatch`. Check that the exports cover the same actor and interval. Compare the retry with independent request logs. A matching duplicate shows consistency with a committed request. It cannot prove that a retry occurred.
 
 The checkpoint covers history only. This check cannot prove that all unsuccessful or duplicate attempts were exported. It cannot resolve interrupted attempts. If a commit occurred between exports, collect both again and obtain a matching checkpoint. Omitting the attempts argument preserves history-only verification. The published 0.1.0 CLI ignores extra arguments. Use the tested development build for this check.
 

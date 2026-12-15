@@ -313,6 +313,7 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
   check(Array.isArray(records), "Expected an attempt array");
   const seen = new Set<string>();
   const committed = new Set<number>();
+  const requests = new Map<string, { caller: string; requestHash: string }>();
   for (const record of records) {
     check(
       typeof record?.attempt === "string" &&
@@ -341,8 +342,20 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       "Attempt mismatch at version " + version,
     );
     committed.add(version);
+    requests.set(id, { caller, requestHash: record.requestHash });
   }
   check(committed.size === entries.length, "Missing committed attempt");
+  // Attempts can arrive in any order. Match retries only to verified commits.
+  for (const record of records) {
+    if (record.outcome !== "duplicate") continue;
+    const original = requests.get(record.id);
+    check(
+      original &&
+        original.caller === record.caller &&
+        original.requestHash === record.requestHash,
+      "Duplicate attempt mismatch",
+    );
+  }
 }
 export function replay<S, C>(
   def: Actor<S, C>,
