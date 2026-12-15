@@ -92,3 +92,21 @@ test("the worker receives only the validated identity fields", () => {
   const variables = worker.Properties.Environment.Variables;
   assert.deepEqual(JSON.parse(variables.ACTOR_IDENTITY), expected);
 });
+
+test("a blank audience stops retained deployment before resource creation", () => {
+  const assert = require("node:assert/strict");
+  const stack = new Stack(new App(), "BlankAudience");
+  assert.throws(
+    () =>
+      new ActorPort(stack, "Actors", {
+        entry: "examples/actor.ts",
+        identity: {
+          issuer: "https://example.org",
+          audience: " \t\u00a0",
+          jwksUri: "https://example.org/keys",
+        },
+      }),
+    /Missing identity audience/,
+  );
+  assert.equal(stack.node.findChild("Actors").node.children.length, 0);
+});

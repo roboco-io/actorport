@@ -7,7 +7,7 @@ export type IdentityConfig = {
   jwksUri: string;
 };
 export function checkIdentity(c: IdentityConfig) {
-  if (!c?.audience || typeof c.audience !== "string")
+  if (typeof c?.audience !== "string" || !c.audience.trim())
     throw Error("Missing identity audience");
   for (const value of [c.issuer, c.jwksUri]) {
     if (typeof value !== "string")

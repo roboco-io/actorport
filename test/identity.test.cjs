@@ -192,6 +192,19 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   assert.equal(fetchKeys.mock.callCount(), 4);
 });
 
+test("retained workers require a nonblank audience", () => {
+  for (const audience of ["", " \t\u00a0", ["ap"]])
+    assert.throws(
+      () =>
+        authorizer({
+          issuer: "https://one.example",
+          audience,
+          jwksUri: "https://one.example/keys",
+        }),
+      /Missing identity audience/,
+    );
+});
+
 test("retained identity requires one issuer and one JWKS URL as strings", () => {
   const config = {
     issuer: "https://one.example",
