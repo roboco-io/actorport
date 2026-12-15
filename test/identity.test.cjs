@@ -245,6 +245,14 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   for (const op of ["call", "history", "attempts", "check-empty"])
     await assert.rejects(run({ token: invalid }, op), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
+  // Only JSON objects can carry JWT claims.
+  for (const raw of ['{"sub":', "null", "[]", '"alice"', "1", "true"]) {
+    const encoded = Buffer.from(raw).toString("base64url");
+    const token = `${header}.${encoded}.${signature}`;
+    for (const op of ["call", "history", "attempts", "check-empty"])
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+    assert.equal(fetchKeys.mock.callCount(), 1);
+  }
   // A blank ID just before publication must not restart the cooldown.
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);

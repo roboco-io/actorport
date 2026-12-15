@@ -39,6 +39,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       cooldownDuration: 30_000,
       cacheMaxAge: 600_000,
     });
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   // Reject malformed encodings before a fetch can start the JWKS cooldown.
   const resolveKey: JWTVerifyGetKey = (header, token) => {
     if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
@@ -48,7 +49,13 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       if (typeof part !== "string" || !part) throw Error();
       const bytes = Buffer.from(part, "base64url");
       if (bytes.toString("base64url") !== part) throw Error();
-      if (field !== "signature" && !isUtf8(bytes)) throw Error();
+      if (field === "protected" && !isUtf8(bytes)) throw Error();
+      if (field === "payload") {
+        // Check shape only. Authorization uses jwtVerify's verified claims.
+        const claims = JSON.parse(decoder.decode(bytes));
+        if (!claims || typeof claims !== "object" || Array.isArray(claims))
+          throw Error();
+      }
     }
     return keys(header, token);
   };
