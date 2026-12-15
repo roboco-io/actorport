@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ActorPort — Stateful actors with verifiable history</title>
+    <meta
+      name="description"
+      content="Build stateful serverless actors in TypeScript. Run locally with SQLite or on AWS, replay commands and verify signed histories offline."
+    />
+    <meta name="theme-color" content="#e3f3ff" />
+    <meta
+      property="og:title"
+      content="ActorPort — Stateful actors with verifiable history"
+    />
+    <meta
+      property="og:description"
+      content="A TypeScript SDK and CLI for building, replaying and verifying serverless actors."
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link
+      rel="preload"
+      href="./fonts/space-grotesk.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./port.js" defer></script>
+    <script src="./demo.js" defer></script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 .6a11.6 11.6 0 0 0-3.67 22.61c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.19-3.12-.12-.29-.52-1.47.11-3.07 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.63 1.6.23 2.78.11 3.07a4.52 4.52 0 0 1 1.19 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6"
+        />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <g stroke="currentColor" fill="none" stroke-width="1.8">
+          <rect x="8" y="8" width="12" height="13" rx="2" />
+          <path d="M16 5V3H4v13h1" />
+        </g>
+      </symbol>
+    </svg>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a href="#top" class="brand"
+          ><img src="./mark.svg" width="38" height="34" alt="" />ActorPort</a
+        >
+        <div class="links">
+          <a href="#how">How it works</a><a href="#quickstart">Quickstart</a
+          ><a
+            href="https://github.com/roboco-io/actorport/blob/main/docs/design.md"
+            >Docs ↗</a
+          >
+        </div>
+        <a class="git" href="https://github.com/roboco-io/actorport"
+          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub</a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <canvas id="port" width="640" height="282" aria-hidden="true"></canvas>
+        <div class="wrap intro">
+          <a
+            class="release"
+            href="https://github.com/roboco-io/actorport/releases/tag/v0.1.0"
+            ><span></span>v0.1.0 Developer Preview <b>›</b></a
+          >
+          <h1>Stateful actors.<br />Verifiable history.</h1>
+          <p>
+            Build serverless actors in TypeScript. Run locally or on AWS, replay
+            past commands, and verify every state change offline.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#quickstart"
+              >Get started
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M3 10h14m-6-6 6 6-6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                /></svg
+            ></a>
+            <button
+              class="install"
+              data-copy="install"
+              aria-label="Copy npm install command"
+            >
+              <span>$</span><code id="install">npm i -g @roboco/actorport</code
+              ><svg aria-hidden="true"><use href="#copy" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="wrap features">
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="#165cee" d="M2 6h28v20H2z" />
+            <path fill="#80c7ff" d="M4 8h24v4H4z" />
+            <path fill="#d6eeff" d="M4 12h24v12H4z" />
+            <path
+              fill="#143c90"
+              d="M6 9h2v2H6zm4 0h2v2h-2zm-2 5h2v2h2v2h-2v2H8v-2h2v-2H8zm6 5h8v2h-8z"
+            />
+          </svg>
+          <h2>Local to AWS</h2>
+          <p>
+            Use SQLite locally, then deploy the same actor to Lambda with
+            DynamoDB. Choose up to 10,240 MiB of worker memory.
+          </p>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="#ceebff" d="M7 9h18v15H7z" />
+            <path
+              fill="#165cee"
+              d="M11 4h12v3h4v4h3v11h-3v4h-4v2H10v-3H6v-4H3v-3h4v3h4v3h11v-2h3V11h-3V8H11v3h4v3H3V3h4v6h1V7h3z"
+            />
+            <path fill="#153d91" d="M14 11h3v5h4v3h-7z" />
+          </svg>
+          <h2>Replay any version</h2>
+          <p>
+            Rebuild a past state from recorded inputs and check each step
+            against its stored result.
+          </p>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              fill="#165cee"
+              d="M13 2h6v2h6v2h4v12h-2v4h-3v3h-3v2h-3v2h-4v-2h-3v-2H8v-3H5v-4H3V6h4V4h6z"
+            />
+            <path
+              fill="#c5eaff"
+              d="M13 6h6v1h5v2h2v8h-2v4h-3v2h-3v2h-4v-2h-3v-2H8v-4H6V9h2V7h5z"
+            />
+            <path
+              fill="#0c4abb"
+              d="M10 14h3v2h2v-2h2v-2h2v-2h3v4h-2v2h-2v2h-2v2h-3v-2h-2v-2h-1z"
+            />
+          </svg>
+          <h2>Verify offline</h2>
+          <p>
+            Sign a checkpoint and share it with a reviewer who can check the
+            export without database access.
+          </p>
+        </article>
+      </div>
+      <section class="demo" id="how">
+        <div class="wrap split">
+          <div>
+            <h2>Three requests.<br />Two state changes.</h2>
+            <p>
+              A counter receives the same command twice. ActorPort recognizes
+              the request ID and returns the original result. The next command
+              adds four.
+            </p>
+            <p>
+              Step through a real CLI export. Change the final value to see what
+              the signature check catches.
+            </p>
+            <a class="textlink" href="./sample.json">View sample data ↗</a>
+          </div>
+          <div class="panel">
+            <div class="bar">
+              <strong>Counter history</strong><span>v0.1.0</span>
+            </div>
+            <div class="events" role="group" aria-label="Choose an attempt">
+              <button data-step="0">
+                <code>request-1</code><span>+3</span><span>Committed</span
+                ><b>v1</b>
+              </button>
+              <button data-step="1">
+                <code>request-1</code><span>+3</span><span>Retry</span><b>v1</b>
+              </button>
+              <button data-step="2" aria-pressed="true">
+                <code>request-2</code><span>+4</span><span>Committed</span
+                ><b>v2</b>
+              </button>
+            </div>
+            <div class="state" aria-live="polite">
+              <span id="step">State after request 3</span
+              ><strong id="value">7</strong>
+            </div>
+            <div class="proof">
+              <span id="verdict" role="status">Checking signature…</span
+              ><button id="change" disabled>Change 7 to 8</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="wrap split quick" id="quickstart">
+        <div>
+          <h2>Run your first actor</h2>
+          <p>
+            Start with Node.js 24 and npm. These commands create a local counter
+            and replay its first version. You should get a state of 3.
+          </p>
+          <a
+            class="textlink"
+            href="https://github.com/roboco-io/actorport#deploy-a-disposable-aws-stack"
+            >Deploy to AWS ↗</a
+          >
+        </div>
+        <div class="terminal">
+          <div class="bar">
+            <span>Terminal</span
+            ><button data-copy="setup">
+              Copy commands <svg aria-hidden="true"><use href="#copy" /></svg>
+            </button>
+          </div>
+          <pre><code id="setup">npm install -g @roboco/actorport@0.1.0
+actorport init my-app
+cd my-app
+actorport dev
+actorport call counter request-1 '{"add":3}'
+actorport replay counter 1</code></pre>
+        </div>
+        <aside>
+          <strong>Developer Preview</strong> Use disposable data and trusted
+          reducers. The preview accepts caller labels from clients and relies on
+          you to store signed checkpoints separately.
+          <a
+            href="https://github.com/roboco-io/actorport/blob/main/docs/design.md"
+            >Read the trust model</a
+          >.
+        </aside>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a href="#top" class="brand"
+          ><img src="./mark.svg" alt="" width="34" height="30" />ActorPort</a
+        ><span>By <a href="https://roboco.io/">Roboco</a></span
+        ><a href="https://www.npmjs.com/package/@roboco/actorport">npm</a
+        ><a href="https://github.com/roboco-io/actorport/blob/main/LICENSE"
+          >Apache 2.0</a
+        ><a href="https://github.com/roboco-io/actorport/issues">Issues</a>
+      </div>
+    </footer>
+    <div id="notice" role="status"></div>
+  </body>
+</html>

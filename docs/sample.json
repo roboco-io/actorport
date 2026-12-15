@@ -1,0 +1,41 @@
+{
+  "history": [
+    {
+      "actor": "counter",
+      "attempt": "8d35c21e-4fea-4aa1-b97f-a03c856d1af7",
+      "caller": "demo",
+      "code": "counter-1",
+      "command": {
+        "add": 3
+      },
+      "hash": "01b2e684af5b506004dc858c593e4241cb2c701394c739392bce8d31c85a606b",
+      "id": "request-1",
+      "previous": "",
+      "state": 3,
+      "time": "2026-12-15T07:26:15.292Z",
+      "version": 1
+    },
+    {
+      "actor": "counter",
+      "attempt": "9fc4713b-423e-4dbf-8e4c-36465a48f9e3",
+      "caller": "demo",
+      "code": "counter-1",
+      "command": {
+        "add": 4
+      },
+      "hash": "092035ad61aa216d15554c2c797fc3138f9987e0e724fec6d1e80edb34331306",
+      "id": "request-2",
+      "previous": "01b2e684af5b506004dc858c593e4241cb2c701394c739392bce8d31c85a606b",
+      "state": 7,
+      "time": "2026-12-15T07:26:15.468Z",
+      "version": 2
+    }
+  ],
+  "proof": {
+    "actor": "counter",
+    "version": 2,
+    "hash": "092035ad61aa216d15554c2c797fc3138f9987e0e724fec6d1e80edb34331306",
+    "signature": "WR0snnm0ffgyWJwZ8Pdq/tA321uaQzJKJhnOHqfkdTEy1EL7y1/m86c+cX1gevnfrG5zAPtbkJcauB8gMf1wCA=="
+  },
+  "key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAIy/ue8KxkZ/UYQIThyMYetPfbJ/m6o8qG58yFk0yFVk=\n-----END PUBLIC KEY-----\n"
+}

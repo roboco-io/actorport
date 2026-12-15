@@ -22,7 +22,7 @@
     "dist",
     "examples",
     "LICENSE",
-    "docs"
+    "docs/*.md"
   ],
   "scripts": {
     "build": "tsc",
