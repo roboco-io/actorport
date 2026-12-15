@@ -32,6 +32,8 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         requiredClaims: ["exp", "sub", "iat", "tenant"],
         maxTokenAge: "1h",
       });
+      // jwtVerify checks membership. Require a dedicated audience as well.
+      if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw Error();
       const actor = validateId(input.actor);
       const { tenant, sub, permissions } = payload;
       if (
