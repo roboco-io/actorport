@@ -147,6 +147,21 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
       await authorize({ token, op, actor: "x", id: "one", command: 5 }),
     );
 
+  // Invalid targets must not start the key refresh cooldown.
+  const invalidTargets = [
+    { op: "call", actor: "bad actor" },
+    { op: "history", actor: null },
+    { op: "attempts", actor: "x".repeat(201) },
+    { op: "check-empty", actor: "" },
+    { op: "unknown", actor: "x" },
+  ];
+  for (const target of invalidTargets)
+    await assert.rejects(
+      authorize({ ...target, token: old.token }),
+      /Unauthorized/,
+    );
+  assert.equal(fetchKeys.mock.callCount(), 0);
+
   // A lone matching RSA key must not make a missing key ID work until rollover.
   for (const kid of [undefined, null, 42, "", " "]) {
     const token = await old.sign(kid);
@@ -165,6 +180,11 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   elapsed = 30_000;
   // A blank ID just before publication must not restart the cooldown.
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
+  assert.equal(fetchKeys.mock.callCount(), 1);
+  await assert.rejects(
+    authorize({ token: next.token, actor: "bad actor", op: "call" }),
+    /Unauthorized/,
+  );
   assert.equal(fetchKeys.mock.callCount(), 1);
   keys = [old.jwk, next.jwk];
   assert.deepEqual(await run(next), first);

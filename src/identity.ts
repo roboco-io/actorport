@@ -32,6 +32,11 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
   };
   return async (input: any) => {
     try {
+      // Reject malformed targets before a key lookup can start the cooldown.
+      const actor = validateId(input.actor);
+      const op = input.op;
+      if (!["call", "history", "attempts", "check-empty"].includes(op))
+        throw Error();
       const { payload } = await jwtVerify(input.token, resolveKey, {
         issuer: c.issuer,
         audience: c.audience,
@@ -41,7 +46,6 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
       });
       // jwtVerify checks membership. Require a dedicated audience as well.
       if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw Error();
-      const actor = validateId(input.actor);
       const { tenant, sub, permissions } = payload;
       if (
         typeof tenant !== "string" ||
@@ -52,14 +56,13 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         throw Error();
       if (
         !Array.isArray(permissions) ||
-        !["call", "history", "attempts", "check-empty"].includes(input.op) ||
-        !permissions.includes(input.op + ":" + actor)
+        !permissions.includes(op + ":" + actor)
       )
         throw Error();
       const qualified = validateId("tenant:" + tenant + "/" + actor);
       return {
         actor: qualified,
-        op: input.op,
+        op,
         id: input.id,
         command: input.command,
         caller: "subject:" + digest([c.issuer, tenant, sub]),
