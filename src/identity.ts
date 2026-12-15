@@ -31,9 +31,10 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
       cooldownDuration: 30_000,
       cacheMaxAge: 600_000,
     });
-  // Invalid IDs must not populate the JWKS cache or start its cooldown.
+  // Reject incomplete tokens before a fetch can start the JWKS cooldown.
   const resolveKey: JWTVerifyGetKey = (header, token) => {
     if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
+    if (!token.payload.length || !token.signature.length) throw Error();
     return keys(header, token);
   };
   return async (input: any) => {

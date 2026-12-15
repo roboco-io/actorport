@@ -204,6 +204,12 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run(next), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   elapsed = 30_000;
+  // Incomplete signed tokens must not delay publication of the new key.
+  const [header, payload, signature] = next.token.split(".");
+  for (const token of [header + "." + payload + ".", header + ".." + signature])
+    for (const op of ["call", "history", "attempts", "check-empty"])
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+  assert.equal(fetchKeys.mock.callCount(), 1);
   // A blank ID just before publication must not restart the cooldown.
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
