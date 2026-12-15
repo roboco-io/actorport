@@ -27,13 +27,15 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
     });
   return async (input: any) => {
     try {
-      const { payload } = await jwtVerify(input.token, keys, {
+      const { payload, protectedHeader } = await jwtVerify(input.token, keys, {
         issuer: c.issuer,
         audience: c.audience,
         algorithms: ["RS256"],
         requiredClaims: ["exp", "sub", "iat", "tenant"],
         maxTokenAge: "1h",
       });
+      const { kid } = protectedHeader;
+      if (typeof kid !== "string" || !kid.trim()) throw Error();
       // jwtVerify checks membership. Require a dedicated audience as well.
       if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw Error();
       const actor = validateId(input.actor);

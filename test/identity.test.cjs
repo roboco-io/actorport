@@ -23,7 +23,7 @@ test("verified tenant and subject override caller labels on every operation", as
       permissions: ["call:counter", "history:counter"],
       ...props,
     })
-      .setProtectedHeader({ alg: "RS256" })
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
       .setIssuedAt()
       .sign(privateKey);
   const db = new LocalStore(":memory:");
@@ -102,18 +102,23 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   t.mock.method(Date, "now", () => now + elapsed);
   async function signer(kid) {
     const { publicKey, privateKey } = await generateKeyPair("RS256");
-    const token = await new SignJWT({
-      tenant: "red",
-      sub: "alice",
-      iss: config.issuer,
-      aud: config.audience,
-      exp: Math.floor(now / 1000) + 1800,
-      permissions: ["call:x", "history:x", "attempts:x"],
-    })
-      .setProtectedHeader({ alg: "RS256", kid })
-      .setIssuedAt()
-      .sign(privateKey);
-    return { token, jwk: { ...(await exportJWK(publicKey)), kid } };
+    const sign = (headerKid) =>
+      new SignJWT({
+        tenant: "red",
+        sub: "alice",
+        iss: config.issuer,
+        aud: config.audience,
+        exp: Math.floor(now / 1000) + 1800,
+        permissions: ["call:x", "history:x", "attempts:x"],
+      })
+        .setProtectedHeader({ alg: "RS256", kid: headerKid })
+        .setIssuedAt()
+        .sign(privateKey);
+    return {
+      sign,
+      token: await sign(kid),
+      jwk: { ...(await exportJWK(publicKey)), kid },
+    };
   }
   const old = await signer("old");
   const next = await signer("next");
@@ -133,6 +138,15 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
       def,
       await authorize({ token, op, actor: "x", id: "one", command: 5 }),
     );
+
+  // A lone matching RSA key must not make a missing key ID work until rollover.
+  for (const kid of [undefined, null, 42, "", " "]) {
+    const token = await old.sign(kid);
+    for (const op of ["call", "history", "attempts"])
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+  }
+  assert.deepEqual(await run(old, "history"), []);
+  assert.deepEqual(await run(old, "attempts"), []);
 
   const first = await run(old);
   assert.equal(first.state, 5);
