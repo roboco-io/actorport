@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import os
+os.umask(0o077)
 
 root = Path(__file__).resolve().parents[1]
 state = root / ".actorport" / "ralph"
@@ -57,7 +59,7 @@ def main():
         if result:
             report(f"Worker failed {result}. See {out.name}")
             return 1
-        waiting = out.read_text(errors="replace").strip().endswith("WAITING_FOR_EVIDENCE")
+        waiting = "WAITING_FOR_EVIDENCE" in out.read_text(errors="replace").splitlines()[-8:]
         if git("rev-parse","HEAD") != start or git("branch","--show-current") != branch:
             report("Unexpected Git change. Review before continuing.")
             return 1
@@ -71,7 +73,7 @@ def main():
                 paths = git("ls-files","--modified","--deleted","--others","--exclude-standard").splitlines()
                 allowed = ("src/","test/","docs/","examples/","spec/")
                 files = {"package.json","package-lock.json","README.md","tsconfig.json"}
-                if not paths or any(p not in files and not p.startswith(allowed) for p in paths):
+                if not paths or "docs/v1.md" in paths or any(p not in files and not p.startswith(allowed) for p in paths):
                     report("Review unexpected paths before committing.")
                     return 1
                 git("add","--",*paths)
