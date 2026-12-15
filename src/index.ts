@@ -96,6 +96,10 @@ function hasEntryFields(data: Omit<Entry, "hash">) {
   );
 }
 
+function entryRequestHash({ actor, id, command, caller }: Entry) {
+  return digest({ actor, id, command, caller });
+}
+
 function checkStored(entry: Entry, actor: string) {
   const { hash, ...data } = entry;
   check(
@@ -249,7 +253,17 @@ export async function invoke<S, C>(
       return original;
     }
     const [head] = await db.list(actor, "v", true, checkVersionKey);
-    if (head) await checkStoredLink(db, head, actor);
+    if (head) {
+      await checkStoredLink(db, head, actor);
+      // A partial restore can leave the transition without its deduplication key.
+      const receipt = await db.get(actor, "c" + head.id);
+      check(
+        receipt?.version === head.version &&
+          receipt.hash === head.hash &&
+          receipt.requestHash === entryRequestHash(head),
+        "Head receipt mismatch",
+      );
+    }
     const version = (head?.version ?? 0) + 1;
     let state: S;
     try {
@@ -467,13 +481,13 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       "Invalid or duplicate committed attempt version",
     );
     const entry = entries[version - 1];
-    const { actor, id, command, caller } = entry;
+    const { id, caller } = entry;
     check(
       record.attempt === entry.attempt &&
         record.time === entry.time &&
         record.id === id &&
         record.caller === caller &&
-        record.requestHash === digest({ actor, id, command, caller }),
+        record.requestHash === entryRequestHash(entry),
       "Attempt mismatch at version " + version,
     );
     committed.add(version);

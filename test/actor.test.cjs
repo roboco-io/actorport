@@ -546,3 +546,41 @@ test("restored predecessor must match its own digest on retry and append", async
   assert.equal((await send("third")).state, 3);
   assert.equal(replay(def, await history(db, "x")), 3);
 });
+
+for (const damage of ["missing", "version", "hash", "requestHash"]) {
+  test(`restored head receipt blocks writes when damaged (${damage})`, async (t) => {
+    const { attempts, history } = require("../dist");
+    const db = new LocalStore(":memory:");
+    t.after(() => db.close());
+    const send = (id) => invoke(db, def, "x", id, 1, "a");
+    const first = await send("first");
+    const receipt = await db.get("x", "cfirst");
+    const remove = db.db.prepare(
+      "DELETE FROM records WHERE actor='x' AND k='cfirst'",
+    );
+    remove.run();
+    if (damage === "missing") {
+      await assert.rejects(send("first"), /Head receipt mismatch/);
+    } else {
+      await db.insert("x", {
+        cfirst: {
+          ...receipt,
+          [damage]: damage === "version" ? 2 : "0".repeat(64),
+        },
+      });
+    }
+    await assert.rejects(send("next"), /Head receipt mismatch/);
+    assert.deepEqual(await history(db, "x"), [first]);
+    assert.equal(await db.get("x", "cnext"), undefined);
+    const logs = await attempts(db, "x");
+    assert.equal(
+      logs.filter((a) => a.outcome === "unresolved").length,
+      damage === "missing" ? 2 : 1,
+    );
+    remove.run();
+    await db.insert("x", { cfirst: receipt });
+    assert.deepEqual(await send("first"), first);
+    assert.equal((await send("next")).state, 2);
+    assert.equal(replay(def, await history(db, "x")), 2);
+  });
+}
