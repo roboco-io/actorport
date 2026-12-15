@@ -384,6 +384,16 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
     authorize({ ...call, token: old.token }),
     /Unauthorized/,
   );
+  // JSON exponents can overflow even when the command is present.
+  for (const command of [JSON.parse("1e400"), JSON.parse('{"add":[-1e400]}')]) {
+    for (const token of [next.token, old.token]) {
+      await assert.rejects(
+        authorize({ ...call, token, command }),
+        /Unauthorized/,
+      );
+      assert.equal(fetchKeys.mock.callCount(), 1);
+    }
+  }
   for (const command of [null, false, 0, ""])
     assert.equal(
       (await authorize({ ...call, token: old.token, command })).command,

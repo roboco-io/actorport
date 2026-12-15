@@ -1,6 +1,6 @@
 import { isUtf8 } from "node:buffer";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
-import { digest, validateId } from "./index";
+import { canonical, digest, validateId } from "./index";
 
 const maxTokenAgeSeconds = 3600;
 
@@ -108,7 +108,8 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         throw Error();
       const id = op === "call" ? validateId(input.id) : input.id;
       const command = input.command;
-      if (op === "call" && command === undefined) throw Error();
+      // Reject commands that cannot be hashed before starting a key refresh.
+      if (op === "call") canonical(command);
       const required = op + ":" + actor;
       const { payload } = await jwtVerify(
         input.token,
