@@ -117,6 +117,14 @@ function isAttemptTime(value: unknown) {
   return typeof value === "string" && new Date(value).toJSON() === value;
 }
 
+function hasOnlyAttemptFields(row: object, includeOutcome: boolean) {
+  return Object.keys(row).every(
+    (field) =>
+      ["attempt", "id", "caller", "time", "requestHash"].includes(field) ||
+      (includeOutcome && (field === "outcome" || field === "version")),
+  );
+}
+
 // Attempts permission does not grant access to commands or state.
 function checkAttemptRow(row: any, terminal: boolean) {
   check(
@@ -132,11 +140,7 @@ function checkAttemptRow(row: any, terminal: boolean) {
       (row.outcome === "committed"
         ? Number.isSafeInteger(row.version) && row.version > 0
         : !Object.hasOwn(row, "version")) &&
-      Object.keys(row).every(
-        (field) =>
-          ["attempt", "id", "caller", "time", "requestHash"].includes(field) ||
-          (terminal && (field === "outcome" || field === "version")),
-      ),
+      hasOnlyAttemptFields(row, terminal),
     "Attempt integrity failure",
   );
 }
@@ -417,7 +421,8 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       isId(record.attempt) &&
         isId(record.id) &&
         isId(record.caller) &&
-        isAttemptTime(record.time),
+        isAttemptTime(record.time) &&
+        hasOnlyAttemptFields(record, true),
       "Invalid attempt metadata",
     );
     if (record.outcome !== "committed") {

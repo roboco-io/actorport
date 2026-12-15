@@ -74,6 +74,20 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     head: invoke(...verify),
     unresolved: [],
   });
+  for (const [outcome, extra] of [
+    ["committed", { command: first.command }],
+    ["duplicate", { state: first.state }],
+  ]) {
+    const changed = logs.map((log) =>
+      log.outcome === outcome ? { ...log, ...extra } : log,
+    );
+    fs.writeFileSync(path.join(root, "extra.json"), JSON.stringify(changed));
+    for (const args of [source, verify, reconcile])
+      assert.throws(
+        () => run(...args.slice(0, -1), "../extra.json"),
+        /Invalid attempt metadata/,
+      );
+  }
   assert.throws(() => run(...reconcile.slice(0, -1)), /Expected HISTORY/);
   assert.equal(fs.existsSync(path.join(cwd, ".actorport")), false);
   fs.writeFileSync(path.join(root, "first.json"), JSON.stringify([first]));
