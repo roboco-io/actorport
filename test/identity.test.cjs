@@ -39,7 +39,35 @@ test("verified tenant and subject override caller labels on every operation", as
     token: await token(),
   };
   const run = async (input) => execute(db, def, await authorize(input));
+  const shared = await token({
+    aud: ["other-service", c.audience],
+    permissions: ["call:counter", "history:counter", "attempts:counter"],
+  });
+  for (const op of ["call", "history", "attempts"])
+    await assert.rejects(
+      run({ ...request, token: shared, op }),
+      /Unauthorized/,
+    );
+
   const result = await run(request);
+  const retry = await token({ aud: [c.audience] });
+  assert.deepEqual(await run({ ...request, token: retry }), result);
+  const readAttempts = async (tenant) =>
+    run({
+      ...request,
+      op: "attempts",
+      token: await token({ tenant, permissions: ["attempts:counter"] }),
+    });
+  const red = await readAttempts("red");
+  assert.deepEqual(red.map((a) => a.outcome).sort(), [
+    "committed",
+    "duplicate",
+  ]);
+  assert.equal(
+    red.find((a) => a.outcome === "committed").attempt,
+    result.attempt,
+  );
+  assert.deepEqual(await readAttempts("blue"), []);
   assert.match(result.caller, /^subject:[a-f0-9]{64}$/);
   assert.equal(result.actor, "tenant:red/counter");
   assert.deepEqual(
