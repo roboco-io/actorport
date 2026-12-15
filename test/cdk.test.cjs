@@ -128,3 +128,21 @@ test("a missing JWKS host stops deployment before resource creation", () => {
   );
   assert.equal(stack.node.findChild("Actors").node.children.length, 0);
 });
+
+test("invalid identity settings cannot silently disable disposable worker authentication", () => {
+  const assert = require("node:assert/strict");
+  const stack = new Stack(new App(), "InvalidIdentity");
+  for (const [i, identity] of [false, null, "", 0].entries()) {
+    const id = "Actors" + i;
+    assert.throws(
+      () =>
+        new ActorPort(stack, id, {
+          entry: "examples/actor.ts",
+          disposable: true,
+          identity,
+        }),
+      /identity/i,
+    );
+    assert.equal(stack.node.findChild(id).node.children.length, 0);
+  }
+});

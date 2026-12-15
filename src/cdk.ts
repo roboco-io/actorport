@@ -27,6 +27,11 @@ export class ActorPort extends Construct {
   ) {
     super(scope, id);
     const { disposable = false, identity: config } = options;
+    if (
+      config !== undefined &&
+      (!config || typeof config !== "object" || Array.isArray(config))
+    )
+      throw Error("Invalid identity configuration");
     const identity = config && {
       issuer: config.issuer,
       audience: config.audience,
