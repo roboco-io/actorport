@@ -46,10 +46,22 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     path.join(root, "proof.json"),
     run("sign", "../history.json", "../key.private.pem"),
   );
+  const logs = invoke("attempts", "x");
+  fs.writeFileSync(path.join(root, "attempts.json"), JSON.stringify(logs));
   fs.renameSync(path.join(cwd, ".actorport"), path.join(root, "offline"));
   assert.equal(
     invoke("verify", "../history.json", "../proof.json", "../key.public.pem")
       .version,
     5,
   );
+  const verify = [
+    "verify",
+    "../history.json",
+    "../proof.json",
+    "../key.public.pem",
+    "../attempts.json",
+  ];
+  assert.equal(invoke(...verify).version, 5);
+  fs.writeFileSync(path.join(root, "attempts.json"), "[]");
+  assert.throws(() => run(...verify), /Missing committed attempt/);
 });

@@ -218,6 +218,7 @@ export function verifyHistory(
   entries: Entry[],
   proof: ReturnType<typeof checkpoint>,
   publicKey: string,
+  records?: unknown,
 ) {
   const { signature, ...head } = proof;
   check(
@@ -230,7 +231,44 @@ export function verifyHistory(
     "Invalid signature",
   );
   check(canonical(inspect(entries)) === canonical(head), "Checkpoint mismatch");
+  if (records !== undefined) checkCommitLinks(entries, records);
   return head;
+}
+
+function checkCommitLinks(entries: Entry[], records: unknown) {
+  check(Array.isArray(records), "Expected an attempt array");
+  const seen = new Set<string>();
+  const committed = new Set<number>();
+  for (const record of records) {
+    check(
+      typeof record?.attempt === "string" &&
+        record.attempt.length &&
+        !seen.has(record.attempt),
+      "Invalid or duplicate attempt ID",
+    );
+    seen.add(record.attempt);
+    if (record.outcome !== "committed") continue;
+    const { version } = record;
+    check(
+      Number.isSafeInteger(version) &&
+        version > 0 &&
+        version <= entries.length &&
+        !committed.has(version),
+      "Invalid or duplicate committed attempt version",
+    );
+    const entry = entries[version - 1];
+    const { actor, id, command, caller } = entry;
+    check(
+      record.attempt === entry.attempt &&
+        record.time === entry.time &&
+        record.id === id &&
+        record.caller === caller &&
+        record.requestHash === digest({ actor, id, command, caller }),
+      "Attempt mismatch at version " + version,
+    );
+    committed.add(version);
+  }
+  check(committed.size === entries.length, "Missing committed attempt");
 }
 export function replay<S, C>(
   def: Actor<S, C>,

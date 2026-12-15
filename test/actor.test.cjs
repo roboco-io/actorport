@@ -140,3 +140,34 @@ test("incomplete command intake remains visible after a store failure", async (t
     "unresolved",
   ]);
 });
+test("offline verification requires exactly one matching commit per transition", async (t) => {
+  const { attempts } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  for (const id of ["one", "one", "two"])
+    await invoke(db, def, "counter", id, 2, "a");
+  const rows = await db.list("counter", "v");
+  const logs = await attempts(db, "counter");
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const proof = checkpoint(rows, privateKey);
+  const verify = (records) => verifyHistory(rows, proof, publicKey, records);
+  assert.deepEqual(verify(logs.toReversed()), inspect(rows));
+  const first = logs.find((a) => a.attempt === rows[0].attempt);
+  const rest = logs.filter((a) => a !== first);
+  for (const changed of [
+    rest,
+    [...logs, first],
+    [...logs, { ...first, attempt: "extra" }],
+    ...[
+      { version: 2 },
+      { caller: "b" },
+      { time: "later" },
+      { id: "two" },
+      { requestHash: "changed" },
+      { outcome: "unresolved" },
+      { attempt: "other" },
+    ].map((patch) => [...rest, { ...first, ...patch }]),
+    null,
+  ])
+    assert.throws(() => verify(changed), /attempt/i);
+});

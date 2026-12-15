@@ -27,7 +27,7 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
@@ -47,7 +47,14 @@ async function main() {
   }
   if (op === "sign") return print(checkpoint(json(actor), read(arg)));
   if (op === "verify")
-    return print(verifyHistory(json(actor), json(arg), read(extra)));
+    return print(
+      verifyHistory(
+        json(actor),
+        json(arg),
+        read(extra),
+        args.length > 4 ? json(args[4]) : undefined,
+      ),
+    );
   mkdirSync(".actorport", { recursive: true, mode: 0o700 });
   if (op === "deploy" || op === "destroy")
     return require("./deploy").deploy(op, args.slice(1));

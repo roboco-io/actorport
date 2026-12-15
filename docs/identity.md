@@ -36,3 +36,17 @@ The local rollover test uses generated RSA keys, a controlled clock and in-proce
 After identifier validation, the runtime inserts an intake record before calling the reducer. An outcome record with the same attempt ID closes that attempt. The attempts API merges both sets and reports an unmatched intake as unresolved. A retry has a new attempt ID even when it returns the original committed result. A worker can still be active at query time. Check the command receipt before taking recovery action. Earlier versions only wrote outcomes and these remain readable. This path excludes unauthorized calls and malformed requests. Intake records still need independent retention.
 
 Reads of the latest version and duplicate receipts recompute the stored transition hash. This detects accidental modification without scanning the full history. An independent checkpoint remains necessary to detect wholesale replacement or truncation.
+
+## Check committed attempts offline
+
+The development CLI accepts an optional attempts export. Pause writes while collecting history and attempts for the same actor. Obtain the latest checkpoint and trusted public key independently.
+
+```sh
+actorport history counter > history.json
+actorport attempts counter > attempts.json
+actorport verify history.json checkpoint.json witness.public.pem attempts.json
+```
+
+The SDK accepts the parsed array as the fourth argument to `verifyHistory`. Each signed history version must have exactly one committed outcome with the same attempt ID, command ID, caller, time and request digest. Attempt IDs must be unique. A retry can add a duplicate outcome with its own attempt ID. Archived 0.1.0 outcomes need no intake records.
+
+The checkpoint covers history only. This check cannot prove that all unsuccessful or duplicate attempts were exported. It cannot resolve interrupted attempts. If a commit occurred between exports, collect both again and obtain a matching checkpoint. Omitting the attempts argument preserves history-only verification. The published 0.1.0 CLI ignores extra arguments. Use the tested development build for this check.
