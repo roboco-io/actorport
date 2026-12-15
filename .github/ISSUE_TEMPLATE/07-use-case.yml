@@ -1,0 +1,45 @@
+name: Use case
+description: Share a workload, experience or adoption constraint.
+title: '[Use case] '
+labels:
+- needs-triage
+- type:use-case
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: dropdown
+  id: stage
+  attributes:
+    label: Stage
+    description: How far have you taken this idea?
+    options:
+    - Exploring
+    - Local prototype
+    - AWS evaluation
+    - Other
+  validations:
+    required: true
+- type: textarea
+  id: workflow
+  attributes:
+    label: Workflow
+    description: Explain what each actor represents and how commands change its state.
+  validations:
+    required: true
+- type: textarea
+  id: needs
+  attributes:
+    label: Constraints and outcomes
+    description: What matters for memory, recovery, audit evidence or reliability? Separate measured outcomes from
+      goals.
+  validations:
+    required: true
+- type: textarea
+  id: feedback
+  attributes:
+    label: What would help?
+    description: Describe any missing capabilities or questions.
+  validations:
+    required: false

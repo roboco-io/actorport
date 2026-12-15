@@ -1,0 +1,54 @@
+name: Reliability and recovery
+description: Report lost updates, duplicate effects or failed recovery after interruption.
+title: '[Recovery] '
+labels:
+- needs-triage
+- type:bug
+- area:reliability
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: input
+  id: environment
+  attributes:
+    label: Environment
+    description: Give the ActorPort version or commit, Node.js version, OS and AWS region if relevant.
+  validations:
+    required: true
+- type: dropdown
+  id: target
+  attributes:
+    label: Where did this happen?
+    description: Choose the closest deployment.
+    options:
+    - Local SQLite
+    - AWS Lambda and DynamoDB
+    - Both
+    - Another environment
+  validations:
+    required: true
+- type: textarea
+  id: order
+  attributes:
+    label: Failure sequence
+    description: List submissions, worker exits, commits, acknowledgements and retries in order. Note command ID
+      reuse and concurrent writers.
+  validations:
+    required: true
+- type: textarea
+  id: result
+  attributes:
+    label: Recovery outcome
+    description: Compare expected and observed final state, version count and effects. Distinguish repeated delivery
+      from repeated state changes.
+  validations:
+    required: true
+- type: textarea
+  id: impact
+  attributes:
+    label: Impact and workaround
+    description: Who is affected? How often does it occur? Is there a workaround?
+  validations:
+    required: false

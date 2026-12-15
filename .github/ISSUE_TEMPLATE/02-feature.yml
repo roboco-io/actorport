@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a capability and show the workflow it would enable.
+title: '[Feature] '
+labels:
+- needs-triage
+- type:feature
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: textarea
+  id: goal
+  attributes:
+    label: Problem to solve
+    description: Describe the user, the task and the limitation in the current release.
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed workflow
+    description: Show how you would use the feature, with a short API or CLI example if possible.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance criteria
+    description: Give an observable result that would demonstrate success.
+  validations:
+    required: true
+- type: textarea
+  id: alternatives
+  attributes:
+    label: Alternatives
+    description: What other approaches did you consider and what did they cost in complexity?
+  validations:
+    required: false

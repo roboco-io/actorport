@@ -1,0 +1,47 @@
+name: Request for comments
+description: Discuss a change to an API, persistence format or architectural guarantee.
+title: '[RFC] '
+labels:
+- needs-triage
+- type:rfc
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: textarea
+  id: goal
+  attributes:
+    label: Problem to solve
+    description: Describe the user, the task and the limitation in the current release.
+  validations:
+    required: true
+- type: textarea
+  id: design
+  attributes:
+    label: Proposed design
+    description: Describe the interface, affected components and transaction boundaries.
+  validations:
+    required: true
+- type: textarea
+  id: tradeoffs
+  attributes:
+    label: Alternatives and trade-offs
+    description: Explain at least one alternative and why you prefer the proposal.
+  validations:
+    required: true
+- type: textarea
+  id: compatibility
+  attributes:
+    label: Compatibility and risks
+    description: Cover existing records, migration, rollback, failure behavior and trust boundaries. Explain any
+      items that do not apply.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance criteria
+    description: Give an observable result that would demonstrate success.
+  validations:
+    required: true

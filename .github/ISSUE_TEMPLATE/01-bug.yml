@@ -1,0 +1,58 @@
+name: Bug report
+description: Reproduce an SDK, CLI, runtime or deployment problem.
+title: '[Bug] '
+labels:
+- needs-triage
+- type:bug
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: input
+  id: environment
+  attributes:
+    label: Environment
+    description: Give the ActorPort version or commit, Node.js version, OS and AWS region if relevant.
+  validations:
+    required: true
+- type: dropdown
+  id: target
+  attributes:
+    label: Where did this happen?
+    description: Choose the closest deployment.
+    options:
+    - Local SQLite
+    - AWS Lambda and DynamoDB
+    - Both
+    - Another environment
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: Steps to reproduce
+    description: Start with a fresh project. Include a minimal reducer, commands and inputs that reproduce the problem.
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: Expected result
+    description: Describe the state, response or behavior you expected.
+  validations:
+    required: true
+- type: textarea
+  id: observed
+  attributes:
+    label: Observed result
+    description: Include the actual output and any sanitized error messages.
+  validations:
+    required: true
+- type: textarea
+  id: impact
+  attributes:
+    label: Impact and workaround
+    description: Who is affected? How often does it occur? Is there a workaround?
+  validations:
+    required: false
