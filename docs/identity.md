@@ -55,6 +55,8 @@ Each history entry must contain both `command` and `state`. Explicit JSON `null`
 
 The same checks require valid identifiers for the reducer version (`code`), command ID (`id`), caller and attempt ID. The entry time must match the UTC timestamp format that the SDK writes, including milliseconds. Earlier builds could sign a restored entry that lacked this metadata. Recheck exports before upgrading. A valid version label alone cannot establish which reducer ran.
 
+A new call checks the head entry. A matching retry checks the original entry. Both require `previous` to be an empty string at version 1 and a 64-character lowercase hexadecimal SHA-256 digest at later versions. Earlier builds could return or extend a restored entry with a malformed link and a recomputed hash. Calls check only the link format. Verify the full history against a trusted checkpoint to detect a well-formed link to the wrong entry.
+
 On failure, pause cutover and compare the original records and receipts with an independent backup. Do not fill missing fields with `null`. After recovery, repeat verification against the trusted checkpoint and reconcile unresolved intakes before resuming traffic. Native 0.1.0 records need no conversion.
 
 The development SDK’s `history(db, actor)` and the worker’s history operation check each storage key against the entry version. New commands check only the current head key. The built-in stores report `History key mismatch` if, for example, version 2 occupies the slot for version 4. Earlier builds could return this chain and append to it. Custom stores must call the optional `list` callback for each returned row to enforce this check.

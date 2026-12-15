@@ -102,6 +102,7 @@ function checkStored(entry: Entry, actor: string) {
     data.actor === actor &&
       Number.isSafeInteger(data.version) &&
       data.version > 0 &&
+      (data.version === 1 ? data.previous === "" : isSha256(data.previous)) &&
       hasEntryFields(data) &&
       digest(data) === hash,
     "Stored entry integrity failure",
@@ -148,7 +149,7 @@ function checkAttemptRow(row: any, terminal: boolean) {
       isId(row.id) &&
       isId(row.caller) &&
       isAttemptTime(row.time) &&
-      isRequestHash(row.requestHash) &&
+      isSha256(row.requestHash) &&
       (!terminal || terminalOutcomes.includes(row.outcome)) &&
       (row.outcome === "committed"
         ? Number.isSafeInteger(row.version) && row.version > 0
@@ -355,7 +356,7 @@ function checkPrefix(
   verifyHistory(entries.slice(0, trusted.version), trusted, publicKey);
 }
 
-function isRequestHash(value: unknown) {
+function isSha256(value: unknown) {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
 
@@ -443,7 +444,7 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
       check(!Object.hasOwn(record, "version"), "Unexpected attempt version");
       // These outcomes have no committed request to compare against.
       if (["rejected", "contention", "unresolved"].includes(record.outcome))
-        check(isRequestHash(record.requestHash), "Invalid attempt metadata");
+        check(isSha256(record.requestHash), "Invalid attempt metadata");
       continue;
     }
     const { version } = record;
@@ -474,7 +475,7 @@ function checkCommitLinks(entries: Entry[], records: unknown) {
     if (record.outcome === "conflict") {
       check(
         original &&
-          isRequestHash(record.requestHash) &&
+          isSha256(record.requestHash) &&
           original.requestHash !== record.requestHash,
         "Conflict attempt mismatch",
       );

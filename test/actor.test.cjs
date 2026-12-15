@@ -485,3 +485,41 @@ for (const field of [
     assert.equal((await send("next")).version, 2);
   });
 }
+
+for (const [version, previous] of [
+  [1, "f".repeat(64)],
+  [2, ""],
+]) {
+  test(`restored version ${version} rejects an invalid previous hash on retry and append`, async (t) => {
+    const { digest, history } = require("../dist");
+    const db = new LocalStore(":memory:");
+    t.after(() => db.close());
+    const send = (id) => invoke(db, def, "x", id, 1, "a");
+    if (version === 2) await send("first");
+    const original = await send("last");
+    const receipt = await db.get("x", "clast");
+    const update = db.db.prepare(
+      "UPDATE records SET data=? WHERE actor='x' AND k=?",
+    );
+    const replace = (entry) => {
+      update.run(
+        JSON.stringify(entry),
+        "v" + String(version).padStart(16, "0"),
+      );
+      update.run(JSON.stringify({ ...receipt, hash: entry.hash }), "clast");
+    };
+    const { hash, ...data } = original;
+    data.previous = previous;
+    const broken = { ...data, hash: digest(data) };
+    replace(broken);
+    await assert.rejects(history(db, "x"), /Invalid history/);
+    for (const id of ["last", "next"])
+      await assert.rejects(send(id), /Stored entry integrity failure/);
+    assert.deepEqual(await db.list("x", "v", true), [broken]);
+    assert.equal(await db.get("x", "cnext"), undefined);
+    replace(original);
+    assert.deepEqual(await send("last"), original);
+    assert.equal((await send("next")).state, version + 1);
+    assert.equal(replay(def, await history(db, "x")), version + 1);
+  });
+}
