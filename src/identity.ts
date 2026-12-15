@@ -106,7 +106,15 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       // Reserve space for at least a one-character tenant before key lookup.
       qualify("a", actor);
       const op = input.op;
-      if (!["call", "history", "attempts", "check-empty"].includes(op))
+      if (
+        ![
+          "call",
+          "history",
+          "attempts",
+          "check-empty",
+          "check-receipts",
+        ].includes(op)
+      )
         throw Error();
       const id = op === "call" ? validateId(input.id) : input.id;
       const command = input.command;

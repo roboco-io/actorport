@@ -100,6 +100,29 @@ function entryRequestHash({ actor, id, command, caller }: Entry) {
   return digest({ actor, id, command, caller });
 }
 
+function matchesReceipt(receipt: any, entry: Entry) {
+  return (
+    receipt?.version === entry.version &&
+    receipt.hash === entry.hash &&
+    receipt.requestHash === entryRequestHash(entry)
+  );
+}
+
+// Pause writes across both scans. Compare the result with the verified source.
+export async function checkReceipts(db: Store, actor: string) {
+  const entries = await history(db, actor);
+  const head = entries.at(-1);
+  check(head, "Empty history");
+  const pending = new Map(entries.map((entry) => ["c" + entry.id, entry]));
+  const rows = await db.list(actor, "c", false, (key, receipt) => {
+    const entry = pending.get(key);
+    check(entry && matchesReceipt(receipt, entry), "Receipt mismatch");
+    pending.delete(key);
+  });
+  check(!pending.size && rows.length === entries.length, "Receipt mismatch");
+  return { actor, version: head.version, hash: head.hash };
+}
+
 function checkStored(entry: Entry, actor: string) {
   const { hash, ...data } = entry;
   check(
@@ -257,12 +280,7 @@ export async function invoke<S, C>(
       await checkStoredLink(db, head, actor);
       // A partial restore can leave the transition without its deduplication key.
       const receipt = await db.get(actor, "c" + head.id);
-      check(
-        receipt?.version === head.version &&
-          receipt.hash === head.hash &&
-          receipt.requestHash === entryRequestHash(head),
-        "Head receipt mismatch",
-      );
+      check(matchesReceipt(receipt, head), "Head receipt mismatch");
     }
     const version = (head?.version ?? 0) + 1;
     let state: S;

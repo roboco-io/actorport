@@ -61,6 +61,16 @@ For each such check after version 1, the development SDK reads the immediate pre
 
 Before appending to a nonempty history, the development SDK reads the head command receipt once and checks its version, entry hash and request hash against the head. If a restore loses that receipt, earlier builds could apply the same command twice. The SDK now reports `Head receipt mismatch` and leaves the intake unresolved. This check costs one extra read per append attempt. It cannot detect missing receipts for older commands. Compare all receipts with a trusted backup before resuming writes. A signed history does not cover the stored receipts.
 
+For a restored actor with committed history, keep writes paused and run the development SDK's `checkReceipts(store, "tenant:red/counter")` before retrying any command. On a retained development worker, grant the operator `check-receipts:counter` and invoke the Lambda with this request.
+
+```json
+{"op":"check-receipts","actor":"counter","token":"<signed JWT>"}
+```
+
+Compare the returned `actor`, `version` and `hash` with the independently verified head for that same actor. The permission exposes these fields. Remove it after the check. Stop on any discrepancy, `Empty history` or `Receipt mismatch`. Use `check-empty` for a fresh destination. The 0.1.0 worker lacks both operations. Its records need no conversion.
+
+The SDK reads the full history and all command receipts into memory in two separate queries that can span multiple pages. Each command must have exactly one receipt at its expected key with the matching version, entry hash and request hash. Extra receipts fail the check. Custom stores must invoke the `list` callback for every row. The check writes nothing and takes no lock. A matching pair of truncated histories and receipts can pass. Verify the checkpoint and attempts separately with `check-source`. Ordinary history exports remain available for recovery even if receipts are missing.
+
 On failure, pause cutover and compare the original records and receipts with an independent backup. Do not fill missing fields with `null`. After recovery, repeat verification against the trusted checkpoint and reconcile unresolved intakes before resuming traffic. Native 0.1.0 records need no conversion.
 
 The development SDK’s `history(db, actor)` and the worker’s history operation check each storage key against the entry version. New commands check the head key and, after version 1, the preceding version at its expected key. The built-in stores report `History key mismatch` if, for example, version 2 occupies the slot for version 4. Earlier builds could return this chain and append to it. Custom stores must call the optional `list` callback for each returned row to enforce this check.

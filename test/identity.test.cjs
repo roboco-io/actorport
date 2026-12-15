@@ -649,6 +649,34 @@ test("cutover checks only the authorized tenant and leaves both stores intact", 
     const rows = await execute(db, def, { op: "attempts", actor });
     assert.deepEqual(rows.map((a) => a.outcome).sort(), outcomes);
   }
+
+  const scan = {
+    ...probe,
+    op: "check-receipts",
+    token: await sign("red", ["check-receipts:counter"]),
+  };
+  const head = { actor, version: 1, hash: first.hash };
+  assert.deepEqual(await run(target, scan), head);
+  await assert.rejects(
+    run(target, { ...scan, actor: "other" }),
+    /Unauthorized/,
+  );
+  await assert.rejects(
+    run(target, { ...scan, token: probe.token }),
+    /Unauthorized/,
+  );
+  for (const op of ["history", "attempts", "call", "check-empty"])
+    await assert.rejects(
+      run(target, { ...call, op, token: scan.token }),
+      /Unauthorized/,
+    );
+  await assert.rejects(
+    run(target, {
+      ...scan,
+      token: await sign("blue", ["check-receipts:counter"]),
+    }),
+    /Empty history/,
+  );
 });
 
 test("each stored record type independently blocks a fresh cutover", async (t) => {

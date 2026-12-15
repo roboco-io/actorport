@@ -584,3 +584,37 @@ for (const damage of ["missing", "version", "hash", "requestHash"]) {
     assert.equal(replay(def, await history(db, "x")), 2);
   });
 }
+
+test("cutover detects lost, misplaced and orphaned receipts before retry", async (t) => {
+  const { attempts, checkReceipts, history } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const send = (id) => invoke(db, def, "x", id, 1, "a");
+  const first = await send("first");
+  const second = await send("second");
+  const logs = await attempts(db, "x");
+  const receipt = await db.get("x", "cfirst");
+  const remove = db.db.prepare("DELETE FROM records WHERE actor='x' AND k=?");
+  const scan = () => checkReceipts(db, "x");
+  remove.run("cfirst");
+  assert.deepEqual(await history(db, "x"), [first, second]);
+  await assert.rejects(scan(), /Receipt mismatch/);
+  await db.insert("x", { cother: receipt });
+  await assert.rejects(scan(), /Receipt mismatch/);
+  await db.insert("x", { cfirst: receipt });
+  await assert.rejects(scan(), /Receipt mismatch/);
+  remove.run("cother");
+  for (const field of ["version", "hash", "requestHash"]) {
+    remove.run("cfirst");
+    await db.insert("x", {
+      cfirst: { ...receipt, [field]: second[field] ?? second.hash },
+    });
+    await assert.rejects(scan(), /Receipt mismatch/);
+  }
+  remove.run("cfirst");
+  await db.insert("x", { cfirst: receipt });
+  assert.deepEqual(await scan(), inspect([first, second]));
+  assert.deepEqual(await attempts(db, "x"), logs);
+  assert.deepEqual(await send("first"), first);
+  assert.equal(replay(def, await history(db, "x")), 2);
+});
