@@ -15,11 +15,15 @@ const runtime = new ActorPort(stack, "Actors", {
 });
 ```
 
+Omit `disposable` or set it to the boolean `false` for a retained stack. This branch rejects strings such as `"false"` before creating resources. Check JavaScript configuration and environment variables before upgrading. Earlier builds treated any nonempty string as true, which allowed a deployment without identity and selected deletion on teardown. Inspect the existing template before assuming that data is protected.
+
 Before upgrading a retained worker, configure the issuer to send only the ActorPort audience. For the example above, both `"aud": "actorport"` and `"aud": ["actorport"]` work. The worker rejects tokens that list multiple audiences for calls, history and attempt reads. Replace shared tokens before cutover. A rejected token creates no attempt. Retrying with a dedicated token preserves the original receipt when the issuer, tenant, subject, actor, command ID and payload match.
 
 Grant only the required clients permission to invoke the Lambda. Include the signed JWT in the invocation's token field. Use RS256, an exact issuer and audience, a nonempty subject, an expiration, an issued-at time within the last hour, a tenant slug up to 64 characters and a permissions array. For example, the issuer can grant `["call:counter","history:counter"]`. Reading attempts requires `attempts:counter`. Each permission names an exact actor. The combined tenant: prefix, tenant, slash and actor name must fit 200 characters. Never log tokens.
 
 The worker takes the tenant and subject from verified claims and ignores caller and tenant fields supplied separately. It qualifies the actor ID with the tenant and stores a digest of issuer, tenant and subject as the caller. Retain the identity mapping in the identity system. The identity-enabled construct creates a separate TenantHistory table. Migrate into a new stack and preserve the legacy data before changing traffic. A legacy unqualified ID can collide with a qualified ID, so never switch an existing preview table to shared access in place.
+
+For a fresh cutover, pause preview writes and resolve outstanding retries on the preview stack. Export history and attempts and verify them against a trusted checkpoint. Inspect the synthesized template and confirm that the new worker references a new table. Check for empty history and attempts before sending a test command. Retry it and confirm one version and one duplicate. Command IDs do not deduplicate across tables. Do not forward old retries or assume that switching traffic back will preserve new writes. This procedure starts fresh actors. It does not transfer existing state.
 
 Retained stacks enable deletion protection and point-in-time recovery. Test the restore procedure before accepting live data. Local tests cover signed tokens, authorization decisions and the synthesized template. Deployed identity integration and live issuer rotation remain unverified.
 

@@ -26,10 +26,13 @@ export class ActorPort extends Construct {
     },
   ) {
     super(scope, id);
-    if (!options.disposable && !options.identity)
+    const { disposable = false } = options;
+    if (typeof disposable !== "boolean")
+      throw Error("disposable must be a boolean");
+    if (!disposable && !options.identity)
       throw Error("Retained stacks require identity configuration");
     if (options.identity) checkIdentity(options.identity);
-    const removalPolicy = options.disposable
+    const removalPolicy = disposable
       ? RemovalPolicy.DESTROY
       : RemovalPolicy.RETAIN;
     const type = d.AttributeType.STRING;
@@ -40,9 +43,9 @@ export class ActorPort extends Construct {
         partitionKey: { name: "actor", type },
         sortKey: { name: "k", type },
         billingMode: d.BillingMode.PAY_PER_REQUEST,
-        deletionProtection: !options.disposable,
+        deletionProtection: !disposable,
         pointInTimeRecoverySpecification: {
-          pointInTimeRecoveryEnabled: !options.disposable,
+          pointInTimeRecoveryEnabled: !disposable,
         },
         removalPolicy,
       },

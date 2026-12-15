@@ -29,3 +29,42 @@ test("a retained deployment requires a trusted identity provider", () => {
     /identity/,
   );
 });
+
+test("a string disposable flag cannot bypass retained stack safeguards", () => {
+  const assert = require("node:assert/strict");
+  const stack = new Stack(new App(), "Cutover");
+  assert.throws(
+    () =>
+      new ActorPort(stack, "Actors", {
+        entry: "examples/actor.ts",
+        disposable: "false",
+      }),
+    /disposable must be a boolean/,
+  );
+  assert.equal(stack.node.findChild("Actors").node.children.length, 0);
+});
+
+test("retained cutover binds the worker to a separate table", () => {
+  const assert = require("node:assert/strict");
+  function synth(options) {
+    const stack = new Stack(new App(), "Cutover");
+    new ActorPort(stack, "Actors", { entry: "examples/actor.ts", ...options });
+    const template = Template.fromStack(stack);
+    template.resourceCountIs("AWS::DynamoDB::Table", 1);
+    const [table] = Object.keys(template.findResources("AWS::DynamoDB::Table"));
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      Environment: { Variables: { ACTOR_TABLE: { Ref: table } } },
+    });
+    return table;
+  }
+  const preview = synth({ disposable: true });
+  const retained = synth({
+    disposable: false,
+    identity: {
+      issuer: "https://example.org",
+      audience: "ap",
+      jwksUri: "https://example.org/keys",
+    },
+  });
+  assert.notEqual(retained, preview);
+});
