@@ -168,7 +168,7 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   t.mock.method(Date, "now", () => now + elapsed);
   async function signer(kid) {
     const { publicKey, privateKey } = await generateKeyPair("RS256");
-    const sign = (headerKid) =>
+    const sign = (headerKid, overrides = {}) =>
       new SignJWT({
         tenant: "red",
         sub: "alice",
@@ -176,6 +176,7 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
         aud: config.audience,
         exp: Math.floor(now / 1000) + 1800,
         permissions: ["call:x", "history:x", "attempts:x", "check-empty:x"],
+        ...overrides,
       })
         .setProtectedHeader({ alg: "RS256", kid: headerKid })
         .setIssuedAt()
@@ -242,6 +243,18 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run(next), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   elapsed = 30_000;
+  // Tokens for another service must leave the refresh available for rollover.
+  for (const claims of [
+    { iss: "https://other.example.org" },
+    { aud: "other" },
+    { aud: ["other"] },
+    { aud: [config.audience, "other"] },
+  ]) {
+    const token = await next.sign("next", claims);
+    for (const op of ["call", "history", "attempts", "check-empty"])
+      await assert.rejects(run({ token }, op), /Unauthorized/);
+    assert.equal(fetchKeys.mock.callCount(), 1);
+  }
   // Incomplete signed tokens must not delay publication of the new key.
   const [header, payload, signature] = next.token.split(".");
   for (const token of [header + "." + payload + ".", header + ".." + signature])

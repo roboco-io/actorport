@@ -40,6 +40,9 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       cacheMaxAge: 600_000,
     });
   const decoder = new TextDecoder("utf-8", { fatal: true });
+  const dedicatedAudience = (aud: unknown) =>
+    aud === c.audience ||
+    (Array.isArray(aud) && aud.length === 1 && aud[0] === c.audience);
   // Reject malformed encodings before a fetch can start the JWKS cooldown.
   const resolveKey: JWTVerifyGetKey = (header, token) => {
     if (typeof header.kid !== "string" || !header.kid.trim()) throw Error();
@@ -51,13 +54,15 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       if (bytes.toString("base64url") !== part) throw Error();
       if (field === "protected" && !isUtf8(bytes)) throw Error();
       if (field === "payload") {
-        // Check shape only. Authorization uses jwtVerify's verified claims.
+        // Unverified claims can only reject a request, never authorize it.
         const claims = JSON.parse(decoder.decode(bytes));
         // JSON.parse can turn large exponents into infinite timestamps.
         if (
           !claims ||
           typeof claims !== "object" ||
           Array.isArray(claims) ||
+          claims.iss !== c.issuer ||
+          !dedicatedAudience(claims.aud) ||
           !Number.isFinite(claims.iat) ||
           !Number.isFinite(claims.exp) ||
           ("nbf" in claims && !Number.isFinite(claims.nbf))
@@ -87,7 +92,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         maxTokenAge: "1h",
       });
       // jwtVerify checks membership. Require a dedicated audience as well.
-      if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw Error();
+      if (!dedicatedAudience(payload.aud)) throw Error();
       const { tenant, sub, permissions } = payload;
       if (
         typeof tenant !== "string" ||
