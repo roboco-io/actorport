@@ -97,6 +97,8 @@ The local rollover test uses generated RSA keys, a controlled clock and in-proce
 
 After identifier validation, the runtime inserts an intake record before calling the reducer. An outcome record with the same attempt ID closes that attempt. The attempts API merges both sets and reports an unmatched intake as unresolved. A retry has a new attempt ID even when it returns the original committed result. A worker can still be active at query time. Check the command receipt before taking recovery action. Earlier versions only wrote outcomes and these remain readable. This path excludes unauthorized calls and malformed requests. Intake records still need independent retention.
 
+Before cutover, export attempts again with the development worker. Earlier builds could merge multiple intake rows or multiple outcomes with the same attempt ID. The worker now stops with `Attempt integrity failure` in either case. Preserve the source rows and compare them with independent request logs before proceeding. One intake and one outcome may share an ID. Retries use distinct attempt IDs. Archived 0.1.0 outcomes without intake rows remain valid.
+
 Reads of the latest version and duplicate receipts recompute the stored transition hash. This detects accidental modification without scanning the full history. An independent checkpoint remains necessary to detect wholesale replacement or truncation.
 
 ## Check committed attempts offline

@@ -414,3 +414,16 @@ test("source checks require complete attempt metadata after a rejection", async 
     );
   assert.deepEqual(await attempts(db, "x"), logs);
 });
+for (const prefix of ["i", "a"]) {
+  test(`attempt export rejects repeated IDs within ${prefix} rows`, async (t) => {
+    const { attempts } = require("../dist");
+    const db = new LocalStore(":memory:");
+    t.after(() => db.close());
+    const entry = await invoke(db, def, "x", "one", 3, "a");
+    const row = await db.get("x", prefix + entry.attempt);
+    assert.ok(await db.insert("x", { [prefix + "copy"]: row }));
+    await assert.rejects(attempts(db, "x"), /Attempt integrity failure/);
+    assert.deepEqual(await db.list("x", "v"), [entry]);
+    assert.equal((await db.list("x", prefix)).length, 2);
+  });
+}

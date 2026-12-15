@@ -87,7 +87,11 @@ export async function attempts(db: Store, actor: string) {
   const received = await db.list(actor, "i");
   const outcomes = await db.list(actor, "a");
   const byAttempt = new Map(outcomes.map((a) => [a.attempt, a]));
+  check(byAttempt.size === outcomes.length, "Attempt integrity failure");
+  const seenIntakes = new Set<string>();
   for (const event of received) {
+    check(!seenIntakes.has(event.attempt), "Attempt integrity failure");
+    seenIntakes.add(event.attempt);
     const terminal = byAttempt.get(event.attempt);
     if (!terminal)
       byAttempt.set(event.attempt, { ...event, outcome: "unresolved" });
