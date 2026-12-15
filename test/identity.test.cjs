@@ -66,6 +66,17 @@ test("verified tenant and subject override caller labels on every operation", as
       /Unauthorized/,
     );
 
+  // A one-character tenant leaves room for a 191-character actor.
+  const longest = "x".repeat(191);
+  const boundary = await token({
+    tenant: "a",
+    permissions: ["history:" + longest],
+  });
+  assert.deepEqual(
+    await run({ ...request, actor: longest, op: "history", token: boundary }),
+    [],
+  );
+
   const result = await run(request);
   const retry = await token({ aud: [c.audience] });
   assert.deepEqual(await run({ ...request, token: retry }), result);
@@ -203,6 +214,14 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
       authorize({ token: next.token, actor: "x", op: "call", id }),
       /Unauthorized/,
     );
+  assert.equal(fetchKeys.mock.callCount(), 1);
+  // Even the shortest tenant cannot fit these actors. Avoid a premature refresh.
+  for (const op of ["call", "history", "attempts", "check-empty"])
+    for (const length of [192, 200])
+      await assert.rejects(
+        authorize({ token: next.token, actor: "x".repeat(length), op, id: "one" }),
+        /Unauthorized/,
+      );
   assert.equal(fetchKeys.mock.callCount(), 1);
   keys = [old.jwk, next.jwk];
   assert.deepEqual(await run(next), first);

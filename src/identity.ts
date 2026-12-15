@@ -17,6 +17,9 @@ export function checkIdentity(c: IdentityConfig) {
       throw Error("Use HTTPS identity endpoints");
   }
 }
+function qualify(tenant: string, actor: string) {
+  return validateId("tenant:" + tenant + "/" + actor);
+}
 export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
   checkIdentity(c);
   const keys =
@@ -34,6 +37,8 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
     try {
       // Reject malformed targets before a key lookup can start the cooldown.
       const actor = validateId(input.actor);
+      // Reserve space for at least a one-character tenant before key lookup.
+      qualify("a", actor);
       const op = input.op;
       if (!["call", "history", "attempts", "check-empty"].includes(op))
         throw Error();
@@ -61,7 +66,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         !permissions.includes(op + ":" + actor)
       )
         throw Error();
-      const qualified = validateId("tenant:" + tenant + "/" + actor);
+      const qualified = qualify(tenant, actor);
       return {
         actor: qualified,
         op,
