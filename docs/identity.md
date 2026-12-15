@@ -47,6 +47,8 @@ For a fresh cutover, pause preview writes and resolve outstanding retries on the
 
 ### Check the source export
 
+Preserve the checkpoint signature as the padded Base64 string emitted by `actorport sign`. Earlier builds could ignore trailing data after padding. The development verifier now rejects noncanonical signatures in both current and saved checkpoints. If an export tool changed the encoding, retrieve the original checkpoint from the independent witness before retrying. Native 0.1.0 checkpoints need no conversion.
+
 With writes paused, take the source actor ID from the migration plan. Obtain the latest trusted checkpoint independently. For each actor with committed history, run the development CLI offline.
 
 ```sh

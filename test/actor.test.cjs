@@ -244,6 +244,26 @@ test("offline continuity rejects signed rollbacks and replacement histories", as
   const sign = (entries) => checkpoint(entries, privateKey);
   const prior = sign([first]);
   const latest = sign(rows);
+  const logs = await attempts(db, "x");
+  for (const signature of [
+    latest.signature + "junk",
+    latest.signature.replace(/=+$/, ""),
+    [...Buffer.from(latest.signature, "base64")],
+  ]) {
+    const damaged = { ...latest, signature };
+    assert.throws(
+      () => checkSource("x", rows, damaged, publicKey, logs, prior),
+      /Invalid signature/,
+    );
+    assert.throws(
+      () => checkSource("x", rows, latest, publicKey, logs, damaged),
+      /Invalid signature/,
+    );
+  }
+  assert.deepEqual(
+    checkSource("x", rows, latest, publicKey, logs, prior),
+    inspect(rows),
+  );
   assert.throws(
     () => checkSource("x", [first], prior, publicKey, initialLogs, latest),
     /Stale checkpoint/,

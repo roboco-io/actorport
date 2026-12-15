@@ -231,13 +231,12 @@ export function verifyHistory(
   records?: unknown,
 ) {
   const { signature, ...head } = proof;
+  check(typeof signature === "string", "Invalid signature");
+  const bytes = Buffer.from(signature, "base64");
+  // The decoder can ignore trailing data after padding.
   check(
-    verify(
-      null,
-      Buffer.from(canonical(head)),
-      publicKey,
-      Buffer.from(signature, "base64"),
-    ),
+    bytes.toString("base64") === signature &&
+      verify(null, Buffer.from(canonical(head)), publicKey, bytes),
     "Invalid signature",
   );
   check(canonical(inspect(entries)) === canonical(head), "Checkpoint mismatch");
