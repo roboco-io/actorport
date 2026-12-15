@@ -109,6 +109,17 @@ function checkStored(entry: Entry, actor: string) {
   );
 }
 
+async function checkStoredLink(db: Store, entry: Entry, actor: string) {
+  checkStored(entry, actor);
+  if (entry.version === 1) return;
+  const previous = await db.get(actor, key(entry.version - 1));
+  check(
+    previous?.version === entry.version - 1 && previous.hash === entry.previous,
+    "Stored entry integrity failure",
+  );
+  checkStored(previous, actor);
+}
+
 // Pause writes during cutover. These reads do not share a snapshot.
 export async function checkEmpty(db: Store, actor: string) {
   validateId(actor);
@@ -226,7 +237,7 @@ export async function invoke<S, C>(
       }
       const original = await db.get(actor, key(found.version));
       check(original && original.hash === found.hash, "Receipt mismatch");
-      checkStored(original, actor);
+      await checkStoredLink(db, original, actor);
       check(
         original.id === id &&
           original.caller === caller &&
@@ -238,7 +249,7 @@ export async function invoke<S, C>(
       return original;
     }
     const [head] = await db.list(actor, "v", true, checkVersionKey);
-    if (head) checkStored(head, actor);
+    if (head) await checkStoredLink(db, head, actor);
     const version = (head?.version ?? 0) + 1;
     let state: S;
     try {

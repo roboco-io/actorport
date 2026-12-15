@@ -489,8 +489,9 @@ for (const field of [
 for (const [version, previous] of [
   [1, "f".repeat(64)],
   [2, ""],
+  [2, "f".repeat(64)],
 ]) {
-  test(`restored version ${version} rejects an invalid previous hash on retry and append`, async (t) => {
+  test(`restored version ${version} rejects an invalid previous hash "${previous}" on retry and append`, async (t) => {
     const { digest, history } = require("../dist");
     const db = new LocalStore(":memory:");
     t.after(() => db.close());
@@ -523,3 +524,25 @@ for (const [version, previous] of [
     assert.equal(replay(def, await history(db, "x")), version + 1);
   });
 }
+
+test("restored predecessor must match its own digest on retry and append", async (t) => {
+  const { attempts, history } = require("../dist");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const send = (id) => invoke(db, def, "x", id, 1, "a");
+  const first = await send("first");
+  const second = await send("second");
+  const replace = db.db.prepare(
+    "UPDATE records SET data=? WHERE actor='x' AND k='v0000000000000001'",
+  );
+  replace.run(JSON.stringify({ ...first, state: 99 }));
+  for (const id of ["second", "third"])
+    await assert.rejects(send(id), /Stored entry integrity failure/);
+  const logs = await attempts(db, "x");
+  assert.equal(logs.filter((a) => a.outcome === "unresolved").length, 2);
+  replace.run(JSON.stringify(first));
+  assert.deepEqual(await history(db, "x"), [first, second]);
+  assert.deepEqual(await send("second"), second);
+  assert.equal((await send("third")).state, 3);
+  assert.equal(replay(def, await history(db, "x")), 3);
+});
