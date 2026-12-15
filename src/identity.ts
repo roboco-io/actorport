@@ -43,6 +43,8 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
       if (!["call", "history", "attempts", "check-empty"].includes(op))
         throw Error();
       const id = op === "call" ? validateId(input.id) : input.id;
+      const command = input.command;
+      if (op === "call" && command === undefined) throw Error();
       const { payload } = await jwtVerify(input.token, resolveKey, {
         issuer: c.issuer,
         audience: c.audience,
@@ -71,7 +73,7 @@ export function authorizer(c: IdentityConfig, key?: JWTVerifyGetKey) {
         actor: qualified,
         op,
         id,
-        command: input.command,
+        command,
         caller: "subject:" + digest([c.issuer, tenant, sub]),
       };
     } catch {

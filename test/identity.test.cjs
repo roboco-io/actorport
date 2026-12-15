@@ -177,7 +177,7 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   ];
   for (const target of invalidTargets)
     await assert.rejects(
-      authorize({ ...target, id: "one", token: old.token }),
+      authorize({ ...target, id: "one", command: 5, token: old.token }),
       /Unauthorized/,
     );
   assert.equal(fetchKeys.mock.callCount(), 0);
@@ -193,7 +193,10 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   assert.deepEqual(await run(old, "attempts"), []);
 
   for (const op of ["history", "attempts", "check-empty"])
-    assert.equal((await authorize({ token: old.token, actor: "x", op })).op, op);
+    assert.equal(
+      (await authorize({ token: old.token, actor: "x", op })).op,
+      op,
+    );
 
   const first = await run(old);
   assert.equal(first.state, 5);
@@ -205,13 +208,19 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   await assert.rejects(run({ token: await old.sign(" ") }), /Unauthorized/);
   assert.equal(fetchKeys.mock.callCount(), 1);
   await assert.rejects(
-    authorize({ token: next.token, actor: "bad actor", op: "call", id: "one" }),
+    authorize({
+      token: next.token,
+      actor: "bad actor",
+      op: "call",
+      id: "one",
+      command: 5,
+    }),
     /Unauthorized/,
   );
   assert.equal(fetchKeys.mock.callCount(), 1);
   for (const id of [undefined, null, 42, "", "bad id", "x".repeat(201)])
     await assert.rejects(
-      authorize({ token: next.token, actor: "x", op: "call", id }),
+      authorize({ token: next.token, actor: "x", op: "call", id, command: 5 }),
       /Unauthorized/,
     );
   assert.equal(fetchKeys.mock.callCount(), 1);
@@ -219,10 +228,32 @@ test("a warm worker refreshes signing keys without repeating a transition", asyn
   for (const op of ["call", "history", "attempts", "check-empty"])
     for (const length of [192, 200])
       await assert.rejects(
-        authorize({ token: next.token, actor: "x".repeat(length), op, id: "one" }),
+        authorize({
+          token: next.token,
+          actor: "x".repeat(length),
+          op,
+          id: "one",
+          command: 5,
+        }),
         /Unauthorized/,
       );
   assert.equal(fetchKeys.mock.callCount(), 1);
+  // A missing command cannot reach intake. It must not delay the new signer.
+  const call = { actor: "x", op: "call", id: "one" };
+  await assert.rejects(
+    authorize({ ...call, token: next.token }),
+    /Unauthorized/,
+  );
+  assert.equal(fetchKeys.mock.callCount(), 1);
+  await assert.rejects(
+    authorize({ ...call, token: old.token }),
+    /Unauthorized/,
+  );
+  for (const command of [null, false, 0, ""])
+    assert.equal(
+      (await authorize({ ...call, token: old.token, command })).command,
+      command,
+    );
   keys = [old.jwk, next.jwk];
   assert.deepEqual(await run(next), first);
   assert.equal(fetchKeys.mock.callCount(), 2);
