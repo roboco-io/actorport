@@ -298,6 +298,25 @@ export function reconcileAttempts(
   return { head, unresolved };
 }
 
+export function checkSource(
+  actor: string,
+  entries: Entry[],
+  proof: ReturnType<typeof checkpoint>,
+  publicKey: string,
+  records: unknown,
+) {
+  validateId(actor);
+  const { head, unresolved } = reconcileAttempts(
+    entries,
+    proof,
+    publicKey,
+    records,
+  );
+  check(head.actor === actor, "Source actor mismatch");
+  check(!unresolved.length, "Unresolved source attempts");
+  return head;
+}
+
 function checkCommitLinks(entries: Entry[], records: unknown) {
   check(Array.isArray(records), "Expected an attempt array");
   const seen = new Set<string>();

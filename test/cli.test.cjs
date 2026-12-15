@@ -62,6 +62,13 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     "../attempts.json",
   ];
   assert.equal(invoke(...verify).version, 5);
+  const source = ["check-source", "x", ...verify.slice(1)];
+  assert.deepEqual(invoke(...source), invoke(...verify));
+  assert.throws(
+    () => run("check-source", "y", ...verify.slice(1)),
+    /Source actor mismatch/,
+  );
+  assert.throws(() => run(...source.slice(0, -1)), /Expected ACTOR/);
   const reconcile = ["reconcile", ...verify.slice(1)];
   assert.deepEqual(invoke(...reconcile), {
     head: invoke(...verify),
@@ -97,5 +104,6 @@ test("new users can create, recover, replay and verify offline", async (t) => {
     /Missing committed attempt/,
   );
   assert.throws(() => run(...reconcile), /Missing committed attempt/);
+  assert.throws(() => run(...source), /Missing committed attempt/);
   assert.throws(() => run(...verify), /Missing committed attempt/);
 });

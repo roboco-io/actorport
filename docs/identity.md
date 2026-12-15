@@ -37,6 +37,18 @@ The worker takes the tenant and subject from verified claims and ignores caller 
 
 For a fresh cutover, pause preview writes and resolve outstanding retries on the preview stack. Export history and attempts and verify them against a trusted checkpoint. Inspect the synthesized template and confirm that the new worker references a new table. Check for empty history and attempts before sending a test command. Retry it and confirm one version and one duplicate. Command IDs do not deduplicate across tables. Do not forward old retries or assume that switching traffic back will preserve new writes. This procedure starts fresh actors. It does not transfer existing state.
 
+### Check the source export
+
+With writes paused, take the source actor ID from the migration plan. Obtain the latest trusted checkpoint independently. For each actor with committed history, run the development CLI offline.
+
+```sh
+actorport check-source counter history.json checkpoint.json witness.public.pem attempts.json
+```
+
+The SDK equivalent is `checkSource(actor, entries, proof, publicKey, records)`. It verifies the signed history and attempt links, requires the expected source ID and returns the verified head only if the export contains no unresolved attempts. A valid export for another actor fails even when both actors share a signing key.
+
+On `Unresolved source attempts`, stop and run [reconciliation](#reconcile-interrupted-commands-offline). A successful retry leaves the interrupted intake open. Preserve the records and review the interruption independently before deciding whether to proceed. This check cannot close attempts, prove export completeness or detect pending client retries. Archived 0.1.0 exports work without conversion, but they lack intake records. Check independent request logs for interruptions. The published CLI lacks this command.
+
 ### Check a fresh destination
 
 Keep writes paused on both stacks. On the development worker, grant the migration operator `check-empty:counter` and invoke the destination Lambda with this request, replacing the token placeholder.

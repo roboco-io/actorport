@@ -280,7 +280,7 @@ test("offline continuity rejects signed rollbacks and replacement histories", as
 });
 
 test("offline reconciliation distinguishes interrupted requests after restart", async (t) => {
-  const { attempts, reconcileAttempts } = require("../dist");
+  const { attempts, reconcileAttempts, checkSource } = require("../dist");
   const fs = require("node:fs");
   const path = require("node:path");
   const root = fs.mkdtempSync(
@@ -315,7 +315,11 @@ test("offline reconciliation distinguishes interrupted requests after restart", 
       const report = (rows, logs) =>
         reconcileAttempts(rows, checkpoint(rows, privateKey), publicKey, logs);
       const item = { id: "lost", attempt: lost.attempt };
-      assert.deepEqual(report(before, await attempts(db, "x")).unresolved, [
+      const check = (rows, logs) =>
+        checkSource("x", rows, checkpoint(rows, privateKey), publicKey, logs);
+      const initialLogs = await attempts(db, "x");
+      assert.throws(() => check(before, initialLogs), /Unresolved source attempts/);
+      assert.deepEqual(report(before, initialLogs).unresolved, [
         { ...item, status: "absent" },
       ]);
       const retry = () => invoke(db, def, "x", "lost", command, caller);
@@ -323,6 +327,7 @@ test("offline reconciliation distinguishes interrupted requests after restart", 
       assert.deepEqual(await retry(), entry);
       const rows = await db.list("x", "v");
       const logs = await attempts(db, "x");
+      assert.throws(() => check(rows, logs), /Unresolved source attempts/);
       assert.deepEqual(report(rows, logs.toReversed()), {
         head: inspect(rows),
         unresolved: [
