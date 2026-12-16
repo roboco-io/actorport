@@ -6,9 +6,15 @@ import {
   invoke,
   validateId,
   type Actor,
+  type Observer,
   type Store,
 } from "./index";
-export async function execute(db: Store, def: Actor<any, any>, input: any) {
+export async function execute(
+  db: Store,
+  def: Actor<any, any>,
+  input: any,
+  observer?: Observer,
+) {
   const { op, actor, id, command, caller } = input;
   validateId(actor);
   switch (op) {
@@ -17,7 +23,7 @@ export async function execute(db: Store, def: Actor<any, any>, input: any) {
     case "check-receipts":
       return checkReceipts(db, actor);
     case "call":
-      return invoke(db, def, actor, id, command, caller);
+      return invoke(db, def, actor, id, command, caller, observer);
     case "history":
       return history(db, actor);
     case "attempts":

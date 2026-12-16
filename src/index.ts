@@ -1,3 +1,5 @@
+import { CommandTrace, type Observer, type CommandEvent } from "./telemetry";
+export type { CommandEvent, Observer } from "./telemetry";
 import { createHash, randomUUID, sign, verify } from "node:crypto";
 
 export interface Actor<S, C> {
@@ -59,9 +61,13 @@ export function digest(x: unknown) {
 function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message);
 }
+class IntegrityError extends Error {}
+function integrity(value: unknown, message: string): asserts value {
+  if (!value) throw new IntegrityError(message);
+}
 const key = (v: number) => "v" + String(v).padStart(16, "0");
 function checkVersionKey(storedKey: string, entry: Entry) {
-  check(
+  integrity(
     Number.isSafeInteger(entry?.version) && storedKey === key(entry.version),
     "History key mismatch",
   );
@@ -127,7 +133,7 @@ export async function checkReceipts(db: Store, actor: string) {
 
 function checkStored(entry: Entry, actor: string) {
   const { hash, ...data } = entry;
-  check(
+  integrity(
     data.actor === actor &&
       Number.isSafeInteger(data.version) &&
       data.version > 0 &&
@@ -142,7 +148,7 @@ async function checkStoredLink(db: Store, entry: Entry, actor: string) {
   checkStored(entry, actor);
   if (entry.version === 1) return;
   const previous = await db.get(actor, key(entry.version - 1));
-  check(
+  integrity(
     previous?.version === entry.version - 1 && previous.hash === entry.previous,
     "Stored entry integrity failure",
   );
@@ -239,6 +245,7 @@ export async function invoke<S, C>(
   id: string,
   command: C,
   caller: string,
+  observer?: Observer,
 ): Promise<Entry> {
   validateId(actor);
   validateId(id);
@@ -246,93 +253,131 @@ export async function invoke<S, C>(
   validateId(def.version);
   const attempt = randomUUID(),
     time = new Date().toISOString();
-  // Validate before cloning so a class instance cannot become plain JSON.
-  if (command !== null && typeof command === "object") {
-    canonical(command);
-    command = structuredClone(command);
-  }
-  const request = { actor, id, command, caller };
-  const meta = { id, attempt, time, caller, requestHash: digest(request) };
-  check(await db.insert(actor, { ["i" + attempt]: meta }), "Attempt collision");
-  const log = async (outcome: string) => {
+  const trace = observer ? new CommandTrace() : undefined;
+  try {
+    // Validate before cloning so a class instance cannot become plain JSON.
+    if (command !== null && typeof command === "object") {
+      canonical(command);
+      command = structuredClone(command);
+    }
+    const request = { actor, id, command, caller };
+    const meta = { id, attempt, time, caller, requestHash: digest(request) };
     check(
-      await db.insert(actor, { ["a" + attempt]: { ...meta, outcome } }),
-      "Attempt outcome collision",
+      await db.insert(actor, { ["i" + attempt]: meta }),
+      "Attempt collision",
     );
-  };
-  for (let i = 0; i < 16; i++) {
-    const found = await db.get(actor, "c" + id);
-    if (found) {
-      if (found.requestHash !== meta.requestHash) {
-        await log("conflict");
-        throw Error("Command ID conflict");
+    if (trace) trace.unresolved = true;
+    const log = async (
+      outcome: Exclude<CommandEvent["outcome"], "error" | "committed">,
+    ) => {
+      check(
+        await db.insert(actor, { ["a" + attempt]: { ...meta, outcome } }),
+        "Attempt outcome collision",
+      );
+      if (trace) {
+        trace.unresolved = false;
+        trace.outcome = outcome;
       }
-      const original = await db.get(actor, key(found.version));
-      check(original && original.hash === found.hash, "Receipt mismatch");
-      await checkStoredLink(db, original, actor);
-      check(
-        original.id === id &&
-          original.caller === caller &&
-          original.version === found.version &&
-          digest(original.command) === digest(command),
-        "Receipt integrity failure",
-      );
-      await log("duplicate");
-      return original;
-    }
-    const [head] = await db.list(actor, "v", true, checkVersionKey);
-    if (head) {
-      await checkStoredLink(db, head, actor);
-      // A partial restore can leave the transition without its deduplication key.
-      const receipt = await db.get(actor, "c" + head.id);
-      check(matchesReceipt(receipt, head), "Head receipt mismatch");
-    }
-    const version = (head?.version ?? 0) + 1;
-    let state: S;
-    try {
-      check(!head || head.code === def.version, "Actor code version changed");
-      state = def.reduce(
-        structuredClone(head ? head.state : def.initial),
-        structuredClone(command),
-      );
-      check(
-        Buffer.byteLength(canonical(state)) +
-          Buffer.byteLength(canonical(command)) <
-          300000,
-        "Transition too large",
-      );
-    } catch (e) {
-      await log("rejected");
-      throw e;
-    }
-    const data = {
-      ...request,
-      attempt,
-      time,
-      version,
-      state,
-      code: def.version,
-      previous: head?.hash ?? "",
     };
-    const entry = { ...data, hash: digest(data) };
-    if (
-      await db.insert(actor, {
-        [key(version)]: entry,
-        ["c" + id]: {
-          version,
-          hash: entry.hash,
-          requestHash: meta.requestHash,
-        },
-        ["a" + attempt]: { ...meta, outcome: "committed", version },
-      })
-    )
-      return entry;
-    await new Promise((r) =>
-      setTimeout(r, Math.random() * Math.min(250, 2 ** i)),
-    );
+    for (let i = 0; i < 16; i++) {
+      if (trace) {
+        trace.retries = i;
+        trace.phase("readMs");
+      }
+      const found = await db.get(actor, "c" + id);
+      if (found) {
+        if (found.requestHash !== meta.requestHash) {
+          trace?.phase();
+          await log("conflict");
+          throw Error("Command ID conflict");
+        }
+        const original = await db.get(actor, key(found.version));
+        integrity(original && original.hash === found.hash, "Receipt mismatch");
+        await checkStoredLink(db, original, actor);
+        integrity(
+          original.id === id &&
+            original.caller === caller &&
+            original.version === found.version &&
+            digest(original.command) === digest(command),
+          "Receipt integrity failure",
+        );
+        trace?.phase();
+        await log("duplicate");
+        if (trace) trace.version = original.version;
+        return original;
+      }
+      const [head] = await db.list(actor, "v", true, checkVersionKey);
+      if (head) {
+        await checkStoredLink(db, head, actor);
+        // A partial restore can leave the transition without its deduplication key.
+        const receipt = await db.get(actor, "c" + head.id);
+        integrity(matchesReceipt(receipt, head), "Head receipt mismatch");
+      }
+      trace?.phase();
+      const version = (head?.version ?? 0) + 1;
+      let state: S;
+      try {
+        check(!head || head.code === def.version, "Actor code version changed");
+        trace?.phase("reduceMs");
+        state = def.reduce(
+          structuredClone(head ? head.state : def.initial),
+          structuredClone(command),
+        );
+        trace?.phase();
+        check(
+          Buffer.byteLength(canonical(state)) +
+            Buffer.byteLength(canonical(command)) <
+            300000,
+          "Transition too large",
+        );
+      } catch (e) {
+        trace?.phase();
+        await log("rejected");
+        throw e;
+      }
+      const data = {
+        ...request,
+        attempt,
+        time,
+        version,
+        state,
+        code: def.version,
+        previous: head?.hash ?? "",
+      };
+      const entry = { ...data, hash: digest(data) };
+      trace?.phase("commitMs");
+      if (
+        await db.insert(actor, {
+          [key(version)]: entry,
+          ["c" + id]: {
+            version,
+            hash: entry.hash,
+            requestHash: meta.requestHash,
+          },
+          ["a" + attempt]: { ...meta, outcome: "committed", version },
+        })
+      ) {
+        if (trace) {
+          trace.version = version;
+          trace.unresolved = false;
+          trace.outcome = "committed";
+        }
+        return entry;
+      }
+      trace?.phase();
+      await new Promise((r) =>
+        setTimeout(r, Math.random() * Math.min(250, 2 ** i)),
+      );
+    }
+    await log("contention");
+    throw Error("Retry with the same command ID");
+  } catch (error) {
+    if (trace && trace.outcome === "error" && error instanceof IntegrityError)
+      trace.integrityFailure = true;
+    throw error;
+  } finally {
+    if (observer && trace) trace.emit(observer, attempt, digest([actor, id]));
   }
-  await log("contention");
-  throw Error("Retry with the same command ID");
 }
 export function inspect(entries: Entry[]) {
   check(Array.isArray(entries) && entries.length, "Empty history");

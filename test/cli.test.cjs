@@ -166,3 +166,36 @@ test("AWS calls reject overflowing numbers before loading the stack", (t) => {
   // A real null and a finite exponent still reach the missing stack file.
   assert.throws(() => call('{"items":[null,1e300]}'), /stack\.json/);
 });
+test("installed Inspector reads local records without loading the actor or revealing command payloads", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ap-inspector-cli-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const cwd = path.join(root, "app");
+  execFileSync(process.execPath, [cli, "init", cwd]);
+  const run = (...args) =>
+    execFileSync(process.execPath, [cli, ...args], {
+      cwd,
+      stdio: "pipe",
+      encoding: "utf8",
+    });
+  run("call", "stock", "a", '{"add":3,"notes":"private input"}');
+  run("call", "stock", "b", '{"add":4}');
+  fs.writeFileSync(
+    path.join(cwd, "actor.ts"),
+    "throw Error('unexpected reducer execution')",
+  );
+  const file = path.join(cwd, ".actorport/history.sqlite");
+  const before = fs.readFileSync(file);
+  const html = run("inspect", "stock");
+  assert.match(html, /ActorPort Inspector/);
+  const snapshot = Buffer.from(
+    html.match(/<template id="snapshot">([^<]+)<\/template>/)[1],
+    "base64",
+  ).toString();
+  assert.deepEqual(
+    JSON.parse(snapshot).entries.map((e) => e.state),
+    [3, 7],
+  );
+  assert.doesNotMatch(snapshot, /private input/);
+  assert.deepEqual(fs.readFileSync(file), before);
+  assert.throws(() => run("--aws", "inspect", "stock"), /local database/);
+});

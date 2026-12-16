@@ -36,11 +36,20 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | inspect ACTOR | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
   if (op === "init") return require("./create").create(actor);
+  if (op === "inspect") {
+    if (aws || !actor || args.length !== 2)
+      throw Error("Use actorport inspect ACTOR with a local database");
+    const { inspectLocal } = require("./inspector");
+    process.stdout.write(
+      await inspectLocal(resolve(".actorport/history.sqlite"), actor),
+    );
+    return;
+  }
   if (op === "keygen") {
     const keys = generateKeyPairSync("ed25519", {
       privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -145,7 +154,11 @@ async function main() {
       resolve(".actorport/history.sqlite"),
     );
     try {
-      result = await execute(db, actorDef(), input);
+      const observer =
+        process.env.ACTORPORT_TELEMETRY === "stderr"
+          ? require("./exporters").localObserver
+          : undefined;
+      result = await execute(db, actorDef(), input, observer);
     } finally {
       db.close();
     }
