@@ -1,0 +1,32 @@
+name: Documentation
+description: Correct an example, guide, broken link or website instruction.
+title: '[Docs] '
+labels:
+- needs-triage
+- type:docs
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: input
+  id: location
+  attributes:
+    label: Page or source file
+    description: Provide a public URL or repository path and section.
+  validations:
+    required: true
+- type: textarea
+  id: issue
+  attributes:
+    label: What is unclear or incorrect?
+    description: Quote the relevant line or describe the step that failed.
+  validations:
+    required: true
+- type: textarea
+  id: suggestion
+  attributes:
+    label: Suggested change
+    description: Include a corrected example or expected result.
+  validations:
+    required: false

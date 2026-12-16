@@ -1,0 +1,59 @@
+name: Performance
+description: Share a reproducible latency, throughput or memory measurement.
+title: '[Performance] '
+labels:
+- needs-triage
+- type:performance
+body:
+- type: markdown
+  attributes:
+    value: This report will be public. Use synthetic data and remove secrets, personal data, account IDs and private
+      URLs. [Report a vulnerability privately](https://github.com/roboco-io/actorport/security/advisories/new).
+- type: input
+  id: environment
+  attributes:
+    label: Environment
+    description: Give the ActorPort version or commit, Node.js version, OS and AWS region if relevant.
+  validations:
+    required: true
+- type: dropdown
+  id: target
+  attributes:
+    label: Where did this happen?
+    description: Choose the closest deployment.
+    options:
+    - Local SQLite
+    - AWS Lambda and DynamoDB
+    - Both
+    - Another environment
+  validations:
+    required: true
+- type: textarea
+  id: workload
+  attributes:
+    label: Workload and configuration
+    description: Include actor count, concurrency, payload sizes, worker memory, request rate and duration.
+  validations:
+    required: true
+- type: textarea
+  id: method
+  attributes:
+    label: Measurement method
+    description: Give the commands, warmup, number of runs and timing boundaries. How did you verify completed work?
+  validations:
+    required: true
+- type: textarea
+  id: measurements
+  attributes:
+    label: Baseline and observations
+    description: Use units. Include variation, failures, retries and p50, p95 or p99 where available. Explain what
+      changed.
+  validations:
+    required: true
+- type: textarea
+  id: impact
+  attributes:
+    label: Impact and workaround
+    description: Who is affected? How often does it occur? Is there a workaround?
+  validations:
+    required: false

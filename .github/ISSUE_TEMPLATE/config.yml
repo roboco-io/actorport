@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+- name: Ask a question
+  url: https://github.com/roboco-io/actorport/discussions/categories/q-a
+  about: Get help with installation, usage and troubleshooting.
+- name: Discuss an idea
+  url: https://github.com/roboco-io/actorport/discussions/categories/ideas
+  about: Explore a design with the community before proposing an RFC.
