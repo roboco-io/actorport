@@ -93,6 +93,10 @@ For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and ins
 
 Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). [Report security concerns privately](SECURITY.md).
 
+## Development branch operations
+
+See the [observability guide](docs/operations.md) for the local Inspector, structured command diagnostics, OpenTelemetry spans and optional CDK monitoring. The [incident runbook](docs/runbook.md) includes a SQLite restore drill. These changes are under development and are not in the 0.1.0 package.
+
 ## Development
 
 Run `npm ci` and `npm test` from the checkout. Use `npm pack` to build an installable archive. The [engineering guide](AGENTS.md) covers pstack workflows. See the [Histrio review](research/histrio/README.md) and [commit safety model](spec/README.md) for research and proposed acceptance tests. The model includes recipient work that this release does not implement.

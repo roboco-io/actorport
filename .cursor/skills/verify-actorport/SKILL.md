@@ -25,7 +25,7 @@ npm install --prefix "$scratch" "$scratch"/*.tgz
 export ACTORPORT_BIN="$scratch/node_modules/.bin/actorport"
 "$ACTORPORT_BIN" --version
 node --test test/cli.test.cjs > "$evidence/cli.tap"
-node --test test/actor.test.cjs test/cdk.test.cjs > "$evidence/sdk.tap"
+node --test test/*.test.cjs > "$evidence/sdk.tap"
 cat "$evidence"/*.tap
 ```
 
