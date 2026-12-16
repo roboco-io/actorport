@@ -1,8 +1,11 @@
+import { createMonitoring } from "./monitoring";
 import { checkIdentity, type IdentityConfig } from "./identity";
 import {
   aws_dynamodb as d,
   aws_lambda as l,
   aws_logs as logs,
+  type aws_sns as sns,
+  Tags,
   RemovalPolicy,
   Duration,
 } from "aws-cdk-lib";
@@ -13,6 +16,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 export class ActorPort extends Construct {
+  readonly monitoring?: ReturnType<typeof createMonitoring>;
   readonly worker: l.Function;
   readonly table: d.Table;
   constructor(
@@ -23,10 +27,25 @@ export class ActorPort extends Construct {
       memoryMiB?: number;
       disposable?: boolean;
       identity?: IdentityConfig;
+      observability?: boolean;
+      alarmTopic?: sns.ITopic;
+      tags?: Record<string, string>;
     },
   ) {
     super(scope, id);
-    const { disposable = false, identity: config } = options;
+    const {
+      disposable = false,
+      identity: config,
+      observability = false,
+      alarmTopic,
+      tags,
+    } = options;
+    if (typeof observability !== "boolean")
+      throw Error("observability must be a boolean");
+    if (alarmTopic && !observability)
+      throw Error("alarmTopic requires observability");
+    for (const [name, value] of Object.entries(tags ?? {}))
+      Tags.of(this).add(name, value);
     if (
       config !== undefined &&
       (!config || typeof config !== "object" || Array.isArray(config))
@@ -46,20 +65,16 @@ export class ActorPort extends Construct {
       ? RemovalPolicy.DESTROY
       : RemovalPolicy.RETAIN;
     const type = d.AttributeType.STRING;
-    this.table = new d.Table(
-      this,
-      identity ? "TenantHistory" : "History",
-      {
-        partitionKey: { name: "actor", type },
-        sortKey: { name: "k", type },
-        billingMode: d.BillingMode.PAY_PER_REQUEST,
-        deletionProtection: !disposable,
-        pointInTimeRecoverySpecification: {
-          pointInTimeRecoveryEnabled: !disposable,
-        },
-        removalPolicy,
+    this.table = new d.Table(this, identity ? "TenantHistory" : "History", {
+      partitionKey: { name: "actor", type },
+      sortKey: { name: "k", type },
+      billingMode: d.BillingMode.PAY_PER_REQUEST,
+      deletionProtection: !disposable,
+      pointInTimeRecoverySpecification: {
+        pointInTimeRecoveryEnabled: !disposable,
       },
-    );
+      removalPolicy,
+    });
     const folder = mkdtempSync(join(tmpdir(), "actorport-build-"));
     try {
       buildSync({
@@ -74,11 +89,16 @@ export class ActorPort extends Construct {
             "const {CloudStore}=require(" +
               JSON.stringify(require.resolve("./aws")) +
               ");",
+            observability
+              ? "const observer=require(" +
+                JSON.stringify(require.resolve("./exporters")) +
+                ").cloudObserver;"
+              : "const observer=undefined;",
             identity
               ? "const authorize=require(" +
                 JSON.stringify(require.resolve("./identity")) +
-                ").authorizer(JSON.parse(process.env.ACTOR_IDENTITY));exports.handler=async input=>execute(new CloudStore(),def,await authorize(input));"
-              : "exports.handler=input=>execute(new CloudStore(),def,input);",
+                ").authorizer(JSON.parse(process.env.ACTOR_IDENTITY));exports.handler=async input=>execute(new CloudStore(),def,await authorize(input),observer);"
+              : "exports.handler=input=>execute(new CloudStore(),def,input,observer);",
           ].join("\n"),
           resolveDir: process.cwd(),
         },
@@ -92,12 +112,11 @@ export class ActorPort extends Construct {
         handler: "index.handler",
         code: l.Code.fromAsset(folder),
         timeout: Duration.seconds(30),
+        ...(observability ? { loggingFormat: l.LoggingFormat.TEXT } : {}),
         memorySize: options.memoryMiB ?? 2048,
         environment: {
           ACTOR_TABLE: this.table.tableName,
-          ...(identity
-            ? { ACTOR_IDENTITY: JSON.stringify(identity) }
-            : {}),
+          ...(identity ? { ACTOR_IDENTITY: JSON.stringify(identity) } : {}),
         },
         logGroup: new logs.LogGroup(this, "Logs", {
           removalPolicy,
@@ -113,5 +132,12 @@ export class ActorPort extends Construct {
       "dynamodb:Query",
       "dynamodb:PutItem",
     );
+    if (observability)
+      this.monitoring = createMonitoring(
+        this,
+        this.worker,
+        this.table,
+        alarmTopic,
+      );
   }
 }
