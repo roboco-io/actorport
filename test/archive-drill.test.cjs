@@ -44,8 +44,8 @@ function fixture(t) {
   const conf = {
     StackArn: arn("cloudformation") + "stack/" + name + "/unique",
     KeyArn: arn("kms") + "key/test",
-    Worker: arn("lambda") + "function:" + name + "-Lambda",
-    Bucket: name.toLowerCase() + "-bucket",
+    Worker: arn("lambda") + "function:" + name.slice(0, 26) + "-Lambda",
+    Bucket: name.slice(0, 25).toLowerCase() + "-bucket",
     Table: name + "-table",
     Signer: "signer",
   };

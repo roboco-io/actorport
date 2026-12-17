@@ -37,13 +37,19 @@ function bind(name, conf, account, stack) {
       typeof conf[k] === "string" && conf[k] && conf[k] === outputs[k],
       "Output mismatch: " + k,
     );
+  // CloudFormation truncates stack prefixes to fit service name limits.
+  const generated = (id, prefix) =>
+    [prefix, prefix.slice(0, 25), prefix.slice(0, 26)].some((part) =>
+      id.startsWith(part + "-"),
+    );
   check(
     conf.KeyArn.startsWith("arn:aws:kms:" + region + ":" + account + ":key/") &&
       conf.Worker.startsWith(
-        "arn:aws:lambda:" + region + ":" + account + ":function:" + name + "-",
+        "arn:aws:lambda:" + region + ":" + account + ":function:",
       ) &&
+      generated(conf.Worker.split(":").at(-1), name) &&
       conf.Table.startsWith(name + "-") &&
-      conf.Bucket.startsWith(name.toLowerCase() + "-"),
+      generated(conf.Bucket, name.toLowerCase()),
     "Unexpected trial resources",
   );
 }

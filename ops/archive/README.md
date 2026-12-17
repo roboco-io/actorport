@@ -44,3 +44,13 @@ node ops/archive/drill.cjs cleanup "$id" --confirm "$id"
 ```
 
 The script removes only the pinned synthetic object version, confirms the bucket is empty and requests deletion by stack ARN. CloudFormation deletes the bucket, signer, worker, table and trial log groups and schedules key deletion. Keep the public key for future verification. Shared CDK bootstrap resources remain. The teardown overrides apply only to this test stack. Never use them with production evidence.
+
+## Optional expiry job
+
+After successful proof, use the same trial name, region, profile and checkout. The following creates a separate, one-shot cleanup stack. Review its resource scope before deploying it. Do not combine the expiry job with manual cleanup.
+
+```sh
+npx --no-install cdk deploy --app 'node ops/archive/schedule-cleanup.cjs' "${id}Expiry" --outputs-file ".actorport/$id/cleaner.json"
+```
+
+The job is scheduled five minutes after the observed retention expiry. It validates the trial stack, tag, bucket, exact object version and current retention. It refuses extra versions and delete markers. It requests deletion of the single object version, then the trial stack and its own cleanup stack. Deletion requests are asynchronous. Check both stack statuses and the KMS deletion schedule after the job runs. A blocked cleanup, changed retention or deployment failure requires operator review.
