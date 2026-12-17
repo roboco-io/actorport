@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import {
+  DeleteObjectCommand,
+  ListObjectVersionsCommand,
   GetObjectCommand,
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { digest, validateId } from "./index";
+import { digest, validateId, history, type Store } from "./index";
 
 export type PayloadRef = Readonly<{
   bucket: string;
@@ -17,14 +19,12 @@ function requireVersion(value: unknown): asserts value is string {
   if (typeof value !== "string" || !value || value === "null")
     throw Error("A versioned S3 object is required");
 }
-function objectKey(actor: string, sha256: string) {
-  return "actorport/v1/" + digest(validateId(actor)) + "/" + sha256;
-}
+
 export class S3Payloads {
-  private readonly bucket: string;
+  protected readonly bucket: string;
   private readonly maxBytes: number;
   constructor(
-    private readonly client: Pick<S3Client, "send">,
+    protected readonly client: Pick<S3Client, "send">,
     config: { bucket: string; maxBytes?: number },
   ) {
     this.bucket = config.bucket;
@@ -36,12 +36,15 @@ export class S3Payloads {
     )
       throw Error("Invalid payload configuration");
   }
-  private validate(actor: string, ref: PayloadRef) {
+  protected prefix(actor: string) {
+    return "actorport/v1/" + digest(validateId(actor)) + "/";
+  }
+  protected validate(actor: string, ref: PayloadRef) {
     requireVersion(ref.versionId);
     if (
       ref.bucket !== this.bucket ||
       !/^[0-9a-f]{64}$/.test(ref.sha256) ||
-      ref.key !== objectKey(actor, ref.sha256)
+      ref.key !== this.prefix(actor) + ref.sha256
     )
       throw Error("Invalid payload identity");
     if (
@@ -59,7 +62,7 @@ export class S3Payloads {
     const sha256 = checksum.toString("hex");
     const info = {
       bucket: this.bucket,
-      key: objectKey(actor, sha256),
+      key: this.prefix(actor) + sha256,
       bytes: body.length,
       sha256,
     };
@@ -144,5 +147,191 @@ export class S3Payloads {
         candidates.push(ref);
     }
     return candidates;
+  }
+}
+
+const grace = 24 * 60 * 60 * 1000;
+const maxAge = 10 * 60 * 1000;
+type InventoryItem = { ref: PayloadRef; uploadedAt: number };
+export type CleanupReview = Readonly<{
+  actor: string;
+  bucket: string;
+  reviewedAt: number;
+  fingerprint: string;
+  candidates: readonly PayloadRef[];
+}>;
+const fence = (r: PayloadRef) => "p" + digest([r.bucket, r.key, r.versionId]);
+
+// Separate namespace: no unmanaged upload can become eligible by default.
+export class ManagedS3Payloads extends S3Payloads {
+  private readonly db: Store;
+  constructor(
+    client: Pick<S3Client, "send">,
+    config: { store: Store; bucket: string; maxBytes?: number },
+  ) {
+    super(client, config);
+    this.db = config.store;
+  }
+  protected override prefix(actor: string) {
+    return "actorport/managed-v1/" + digest(validateId(actor)) + "/";
+  }
+
+  private async protect(
+    actor: string,
+    ref: PayloadRef,
+    choice: "pin" | "tombstone",
+  ) {
+    const key = fence(ref);
+    const decision = { choice, ref };
+    if (await this.db.insert(actor, { [key]: decision })) return;
+    const stored = await this.db.get(actor, key);
+    if (!stored || digest(stored) !== digest(decision))
+      throw Error("Payload pin or tombstone conflict");
+  }
+  override async put(actor: string, bytes: Uint8Array) {
+    const ref = await super.put(actor, bytes);
+    // No writer receives a commit-ready reference before its durable pin.
+    await this.protect(actor, ref, "pin");
+    return ref;
+  }
+
+  private async inventory(actor: string) {
+    const Prefix = this.prefix(actor);
+    const versions = new Map<string, InventoryItem>();
+    const cursors = new Set<string>();
+    let KeyMarker: string | undefined;
+    let VersionIdMarker: string | undefined;
+    for (;;) {
+      const page = await this.client.send(
+        new ListObjectVersionsCommand({
+          Bucket: this.bucket,
+          Prefix,
+          KeyMarker,
+          VersionIdMarker,
+        }),
+      );
+      if (page.DeleteMarkers?.length || typeof page.IsTruncated !== "boolean")
+        throw Error("Invalid payload inventory");
+      for (const item of page.Versions ?? []) {
+        requireVersion(item.VersionId);
+        if (
+          !item.Key?.startsWith(Prefix) ||
+          !item.LastModified ||
+          !Number.isSafeInteger(item.LastModified.getTime()) ||
+          item.Size === undefined
+        )
+          throw Error("Incomplete payload inventory");
+        const ref = {
+          bucket: this.bucket,
+          key: item.Key,
+          versionId: item.VersionId,
+          sha256: item.Key.slice(Prefix.length),
+          bytes: item.Size,
+        };
+        this.validate(actor, ref);
+        if (versions.has(fence(ref))) throw Error("Duplicate payload version");
+        versions.set(fence(ref), {
+          ref,
+          uploadedAt: item.LastModified.getTime(),
+        });
+      }
+      if (!page.IsTruncated) return versions;
+      KeyMarker = page.NextKeyMarker;
+      VersionIdMarker = page.NextVersionIdMarker;
+      if (!KeyMarker?.startsWith(Prefix) || !VersionIdMarker)
+        throw Error("Incomplete inventory cursor");
+      const cursor = digest([KeyMarker, VersionIdMarker]);
+      if (cursors.has(cursor)) throw Error("Repeated inventory cursor");
+      cursors.add(cursor);
+    }
+  }
+
+  private async scan(
+    actor: string,
+    retained: readonly PayloadRef[],
+    reviewedAt: number,
+  ): Promise<CleanupReview> {
+    const versions = await this.inventory(actor);
+    const live = new Set<string>();
+    const marks = new Map<string, string>();
+    const checkRef = (ref: PayloadRef) => {
+      this.validate(actor, ref);
+      const id = fence(ref);
+      const known = versions.get(id);
+      if (!known || digest(known.ref) !== digest(ref))
+        throw Error("Missing or inconsistent reference in version inventory");
+      live.add(id);
+    };
+    retained.forEach(checkRef);
+    const entries = await history(this.db, actor);
+    const prefix = this.prefix(actor);
+    function visit(value: unknown) {
+      if (!value || typeof value !== "object") return;
+      if (
+        "key" in value &&
+        typeof value.key === "string" &&
+        value.key.startsWith(prefix)
+      )
+        checkRef(value as PayloadRef);
+      else Object.values(value).forEach(visit);
+    }
+    entries.forEach(visit);
+    const fences = await this.db.list(actor, "p", false, (key, row) => {
+      this.validate(actor, row.ref);
+      if (fence(row.ref) !== key || !["pin", "tombstone"].includes(row.choice))
+        throw Error("Invalid payload fence");
+      if (row.choice === "pin") checkRef(row.ref);
+      else if (live.has(key)) throw Error("Tombstoned live reference");
+      marks.set(key, row.choice);
+    });
+    if (marks.size !== fences.length) throw Error("Incomplete fence inventory");
+    const candidates: PayloadRef[] = [];
+    for (const [id, { ref, uploadedAt }] of versions) {
+      if (uploadedAt < reviewedAt - grace && !live.has(id))
+        candidates.push(ref);
+    }
+    const fingerprint = digest({
+      versions: [...versions],
+      live: [...live].sort(),
+      marks: [...marks],
+      head: entries.at(-1)?.hash ?? null,
+    });
+    return { actor, bucket: this.bucket, reviewedAt, fingerprint, candidates };
+  }
+  review(actor: string, retained: readonly PayloadRef[] = []) {
+    return this.scan(actor, structuredClone(retained), Date.now());
+  }
+
+  async collect(
+    actor: string,
+    approved: CleanupReview,
+    retained: readonly PayloadRef[] = [],
+  ) {
+    const manifest = structuredClone(approved);
+    const age = Date.now() - manifest.reviewedAt;
+    if (!Number.isSafeInteger(manifest.reviewedAt) || age < 0 || age > maxAge)
+      throw Error("Stale review");
+    const current = await this.scan(
+      actor,
+      structuredClone(retained),
+      manifest.reviewedAt,
+    );
+    if (digest(current) !== digest(manifest)) throw Error("Stale review");
+    for (const ref of current.candidates) await this.read(actor, ref);
+    for (const ref of current.candidates) {
+      if (Date.now() - manifest.reviewedAt > maxAge)
+        throw Error("Stale review");
+      await this.protect(actor, ref, "tombstone");
+      const result = await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucket,
+          Key: ref.key,
+          VersionId: ref.versionId,
+        }),
+      );
+      if (result.VersionId !== ref.versionId || result.DeleteMarker)
+        throw Error("Unexpected deletion response");
+    }
+    return current.candidates.length;
   }
 }
