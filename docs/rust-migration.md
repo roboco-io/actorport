@@ -16,6 +16,11 @@ The existing Node.js host remains the default. A production switch needs
 feature parity beyond the counter, sustained measurements, recovery tests
 against a production-equivalent backup and operator approval.
 
+The [P7 compatibility matrix](../protocol/compatibility.md) lists the native
+counter and five process bindings. Run `node protocol/demo.cjs all` after
+development setup. The Java bridge and WASI guest require Node. Only the
+Rust and Node storage experiment ran on AWS. No additional SDK was published.
+
 ## Ownership
 
 The host owns authenticated identity, authorization, admission, receipts, retry policy, commits, delivery, clock input and evidence. A reducer receives a snapshot and a command. It can propose state and an ordered plan of messages and timers. Only the host can make the proposal durable. An independent verifier consumes exports, a pinned public key and an expected actor and head. It never runs user code or needs database access.

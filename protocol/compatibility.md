@@ -17,6 +17,10 @@ entry points. No binding has live deployment or SDK release evidence.
 
 ## Run the same assignment
 
+For a single command, follow the [development setup](../CONTRIBUTING.md#set-up-local-verification)
+and run `node protocol/demo.cjs all`. The development CLI checks all six
+responses against the fixed assignment and prints one verified reply.
+
 Run this Bash example from the repository root with cached Cargo dependencies.
 Run each engine line independently after setup. The test digest is synthetic.
 Each command must return state and result 7, then messages `total(7)` and
