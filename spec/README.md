@@ -193,3 +193,38 @@ Run `python3 spec/concurrent.py` with the same TLC setup. [Concurrent.tla](Concu
 TLC explored 1,196 states. The pstack statechart renderer skipped the graph because its budget is 500 states. The five invariants held and each mutation was detected. Removing the receipt check can commit a duplicate after another worker advances the head. Removing the head check can overwrite a concurrent update. Skipping intake loses the attempt. Writing a different receipt breaks command attribution. Allowing acknowledgment before commit reports false success.
 
 This abstracts [invoke](../src/index.ts) and transactional insert in the [SQLite](../src/local.ts) and [DynamoDB](../src/aws.ts) adapters. It assumes an atomic write, successful reads, identical payloads on redelivery and no corruption. It does not establish liveness, payload integrity, authorization or correctness at arbitrary concurrency. The earlier recipient model remains a proposal.
+
+## Timer and redelivery model
+
+[Delivery.tla](Delivery.tla) starts with a single committed timer. Expire advances the clock to its deadline. In [delivery.ts](../src/delivery.ts), cancel and drain compete to record an immutable decision. Apply represents the recipient commit or a repeated delivery using the same receipt. Dismiss removes the pending pointer. A stop after Apply and before Dismiss leaves the pointer visible for retry.
+
+The model explores 11 states with at most two deliveries. It checks for duplicate effects, early delivery, effects after cancellation and premature deletion. It assumes a trusted clock and a stable sender and recipient. It does not establish scheduling fairness, multiple timer ordering, or delivery in the absence of polling. Run `python3 spec/delivery.py` for the four mutation controls.
+
+```mermaid
+stateDiagram-v2
+  s0: pending=TRUE effects=0 attempts=0 decision="none" due=FALSE receipt=FALSE
+  s1: pending=TRUE effects=0 attempts=0 decision="cancel" due=FALSE receipt=FALSE
+  s2: pending=TRUE effects=0 attempts=0 decision="none" due=TRUE receipt=FALSE
+  s3: pending=FALSE effects=0 attempts=0 decision="cancel" due=FALSE receipt=FALSE
+  s4: pending=TRUE effects=0 attempts=0 decision="cancel" due=TRUE receipt=FALSE
+  s5: pending=TRUE effects=0 attempts=0 decision="deliver" due=TRUE receipt=FALSE
+  s6: pending=FALSE effects=0 attempts=0 decision="cancel" due=TRUE receipt=FALSE
+  s7: pending=TRUE effects=1 attempts=1 decision="deliver" due=TRUE receipt=TRUE
+  s8: pending=FALSE effects=1 attempts=1 decision="deliver" due=TRUE receipt=TRUE
+  s9: pending=TRUE effects=1 attempts=2 decision="deliver" due=TRUE receipt=TRUE
+  s10: pending=FALSE effects=1 attempts=2 decision="deliver" due=TRUE receipt=TRUE
+  [*] --> s0
+  s0 --> s1: Cancel
+  s0 --> s2: Expire
+  s1 --> s3: Dismiss
+  s1 --> s4: Expire
+  s2 --> s4: Cancel
+  s2 --> s5: Claim
+  s3 --> s6: Expire
+  s4 --> s6: Dismiss
+  s5 --> s7: Apply
+  s7 --> s8: Dismiss
+  s7 --> s9: Apply
+  s9 --> s10: Dismiss
+
+```

@@ -2,7 +2,7 @@
 
 Run `npm run verify:pstack` from a development checkout to check the current working tree. This command does not start a worker, create a commit, deploy a stack or publish a package.
 
-Use Node.js 24, npm, Python 3.9+, Bash, curl, Git, Java and TLC 2.19 on PATH as `tlc`. Provide the TLA+ 1.7.4 jar through `TLA2TOOLS` or install it at `~/.local/share/tlaplus/1.7.4/tla2tools.jar`. The gate discovers pstack in the Codex plugin cache. Set `PSTACK_SKILLS` to the absolute directory containing `statechart` and `show-me-your-work` to pin a different installation. Tested with pstack 0.15.51. The baseline archive and package dependencies require registry access.
+Use Node.js 24, npm, uv with Python 3.12 available for interoperability checks, Python 3.9+, Bash, curl, Git, Java and TLC 2.19 on PATH as `tlc`. Provide the TLA+ 1.7.4 jar through `TLA2TOOLS` or install it at `~/.local/share/tlaplus/1.7.4/tla2tools.jar`. The gate discovers pstack in the Codex plugin cache. Set `PSTACK_SKILLS` to the absolute directory containing `statechart` and `show-me-your-work` to pin a different installation. Tested with pstack 0.15.51. The baseline archive and package dependencies require registry access.
 
 ## Checks before commit
 
@@ -13,8 +13,8 @@ The controller accepts changes from a dedicated work/v1-* branch. It snapshots t
 | README.md or Markdown under docs only | Whitespace, clean npm install, build and repository tests, pstack decision log |
 | Any other allowed change or manual full run | All checks above, plus the following steps |
 
-1. Run pstack statechart on ActorCommit and Concurrent. Inspect the TLC result and the report. A model larger than the renderer budget can lack a diagram even when the check completes.
-2. Run both mutation suites. Require every deliberately broken model to fail its designated invariant.
+1. Install the Python client in a fresh environment and exercise it against the built TypeScript CLI. Run pstack statechart on ActorCommit, Concurrent and Delivery. Inspect the TLC result and the report. A model larger than the renderer budget can lack a diagram even when the check completes.
+2. Run all three mutation suites. Require every deliberately broken model to fail its designated invariant.
 3. Run the upgrade rehearsal against the pinned 0.1.0 npm archive. Check prior signatures, receipts, replay and append compatibility.
 4. Pack and install the candidate in isolation. Verify its version and drive the installed CLI through the [project verification journeys](../.cursor/skills/verify-actorport/features/README.md).
 5. Recompute the proposed tree. The controller verifies that the staged Git tree matches the tested tree before committing.

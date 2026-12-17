@@ -103,7 +103,22 @@ def run_gate(source, evidence, tree, paths, full, index):
         check("install", "npm", "ci", "--ignore-scripts")
         check("tests", "npm", "test", timeout=900)
         if full:
-            for model in ("ActorCommit", "Concurrent"):
+            python = source.parent / "interop" / "bin" / "python"
+            check("python-env", "uv", "venv", "--python", "3.12", python.parent.parent)
+            check(
+                "python-install", "uv", "pip", "install", "--python", python, "./python"
+            )
+            check(
+                "interop",
+                python,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "python/tests",
+                "-v",
+            )
+            for model in ("ActorCommit", "Concurrent", "Delivery"):
                 folder = evidence / model
                 check(
                     model,
@@ -121,6 +136,7 @@ def run_gate(source, evidence, tree, paths, full, index):
                     raise RuntimeError(f"Inspect {folder}/report.md")
             check("commit-controls", sys.executable, "spec/check.py")
             check("concurrent-controls", sys.executable, "spec/concurrent.py")
+            check("delivery-controls", sys.executable, "spec/delivery.py")
             check("compatibility", "node", "scripts/compatibility.cjs")
             package = json.loads((source / "package.json").read_text())
             install = source.parent / "installed"
@@ -202,7 +218,7 @@ def main():
             if p
         ]
         if args.iteration:
-            allowed = ("src/", "test/", "docs/", "examples/", "spec/")
+            allowed = ("src/", "test/", "docs/", "examples/", "spec/", "python/")
             files = {"package.json", "package-lock.json", "README.md", "tsconfig.json"}
             if (
                 not paths
