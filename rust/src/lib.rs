@@ -1,4 +1,5 @@
 //! Strict, integer-only evidence profile. No actor code is loaded.
+pub mod portable;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ed25519_dalek::{pkcs8::DecodePublicKey, Signature, VerifyingKey};
 use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
