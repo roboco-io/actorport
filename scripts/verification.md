@@ -4,6 +4,31 @@ Run `npm run verify:pstack` from a development checkout to check the current wor
 
 Use Node.js 24, npm, uv with Python 3.12 available for interoperability checks, Python 3.9+, Bash, curl, Git, Java and TLC 2.19 on PATH as `tlc`. Provide the TLA+ 1.7.4 jar through `TLA2TOOLS` or install it at `~/.local/share/tlaplus/1.7.4/tla2tools.jar`. The gate discovers pstack in the Codex plugin cache. Set `PSTACK_SKILLS` to the absolute directory containing `statechart` and `show-me-your-work` to pin a different installation. Tested with pstack 0.15.51. The baseline archive and package dependencies require registry access.
 
+## Checks before push
+
+Run `npm run hooks:install` once per clone and after changes to
+`scripts/pre-push.py`. This installs a repository hook shared by linked
+worktrees. The installer preserves other hooks and stops if a custom
+hooks directory is configured. Only push trusted code. Git hooks execute
+locally and can be bypassed. They cannot enforce server policy.
+
+For each distinct outgoing commit tip, including annotated tags, Git runs
+the full suite from a fresh local clone of that commit. Uncommitted files
+stay outside the test. A deletion alone has no code to check. A failure,
+a missing verifier or mismatched evidence blocks the entire push.
+The hook never pushes on its own. Inspect reports under
+`$(git rev-parse --git-common-dir)/actorport-checks/<commit>/`.
+Use `python3 scripts/test-pre-push.py` to rehearse blocking and successful
+pushes against a disposable local remote.
+
+The full suite needs a local Docker daemon with access to the temporary
+directory, curl and registry access. It builds the Linux worker with a
+pinned Rust Alpine image, then runs it in the Lambda AL2023 emulator on
+loopback. It compares success, rejection, malformed input and warm retries
+against the native worker. The installed npm CLI journey covers creation,
+commands, recovery, replay and offline verification. No AWS deployment,
+live endurance trial or publication is part of this gate.
+
 ## Checks before commit
 
 The controller accepts changes from a dedicated work/v1-* branch. It snapshots the proposed files in a temporary Git index, including new files and deletions. It checks allowed paths before running candidate code. Tests run against a fresh copy without existing build output or local databases. Use a trusted checkout. The temporary directory separates files but does not sandbox code.

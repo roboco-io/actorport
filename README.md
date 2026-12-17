@@ -119,6 +119,8 @@ See the [observability guide](docs/operations.md) for the local Inspector, struc
 
 ## Development
 
+Run `npm run hooks:install` once per clone and after hook updates. The [pre-push checks](scripts/verification.md) run the full local suite against each outgoing commit tip. Start Docker before pushing.
+
 Run `npm ci` and `npm test` from the checkout. Use `npm pack` to build an installable archive. The [engineering guide](AGENTS.md) covers pstack workflows. See the [Histrio review](research/histrio/README.md) and [commit safety model](spec/README.md) for research and proposed acceptance tests. The model includes recipient work that this release does not implement.
 
 Write official documentation in English. Multilingual documentation is planned for a later release.

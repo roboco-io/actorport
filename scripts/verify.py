@@ -54,6 +54,7 @@ def run_gate(source, evidence, tree, paths, full, index):
     }
     env = os.environ.copy()
     env.pop("ACTORPORT_BIN", None)
+    env.pop("PYTHONOPTIMIZE", None)
     env.update(
         npm_config_audit="false",
         npm_config_fund="false",
@@ -101,8 +102,11 @@ def run_gate(source, evidence, tree, paths, full, index):
             extra={"GIT_INDEX_FILE": str(index)},
         )
         check("install", "npm", "ci", "--ignore-scripts")
+        if (source / "rust/Cargo.toml").is_file():
+            check("rust-fetch", "cargo", "fetch", "--locked", "--manifest-path", "rust/Cargo.toml")
         check("tests", "npm", "test", timeout=900)
         if full:
+            check("push-controls", sys.executable, "scripts/test-pre-push.py")
             python = source.parent / "interop" / "bin" / "python"
             check("python-env", "uv", "venv", "--python", "3.12", python.parent.parent)
             check(
@@ -148,6 +152,7 @@ def run_gate(source, evidence, tree, paths, full, index):
                   "--features", "lambda", "--bin", "actorport-counter")
             check("rust-lambda", python, "scripts/rust-lambda.py",
                   "rust/target/debug/actorport-counter", "protocol/counter-event.json")
+            check("lambda-e2e", python, "scripts/lambda-e2e.py", timeout=900)
             for model in ("ActorCommit", "Concurrent", "Delivery"):
                 folder = evidence / model
                 check(

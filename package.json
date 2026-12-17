@@ -37,6 +37,7 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "prepack": "npm run build",
     "verify:pstack": "python3 scripts/verify.py",
+    "hooks:install": "python3 scripts/pre-push.py --install",
     "drill:recovery": "npm run build && node scripts/recovery.cjs"
   },
   "dependencies": {
