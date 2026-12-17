@@ -12,3 +12,11 @@ Snapshot on 2026-12-15 UTC. This is an engineering record for the development br
 | Cloud | Runtime 96b8b97, harness e037776, ap-northeast-2 | Injected an error after commit. A second invocation returned state 1, version 1, and two attempts. The [scheduled trial](../soak/README.md) started at 2026-12-15 04:56 UTC. | Only the fault probe is complete. The scheduled trial ends on 2026-12-18 at 04:57:59 UTC. |
 
 The earlier runtime, synthesized deployments and partial cloud observations cannot certify the final release. Track outstanding requirements against the [release plan](v1.md).
+
+## Parallel development checks, December 17
+
+The [operations rehearsal](../ops/README.md) ran against 7c8b561, independently of the 72-hour trial. A synthetic receipt mismatch triggered an integrity notification in a test SQS queue via CloudWatch and SNS. A DynamoDB on-demand backup was restored to a separate table. The receipt and version matched and a redelivery returned the original value. The trial stack, backup and restored table were removed. No production traffic moved.
+
+The integration branch adds a standalone Inspector server, verified exports, actor delivery, timers, S3 payload references, KMS signing, agent playback and Python interoperability. The archive and large payload tests use injected clients. The signer and compliance retention were not deployed. The desktop test used loopback HTTP, two state versions and one retry. It verified that changing the selected version did not mutate live state and reloading fetched a new command.
+
+Open items include an independently operated archive, automated scheduling and safe payload reclamation, executable and schema pinning, live provider and retained-stack migration drills, production traffic and a full release candidate endurance run.

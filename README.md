@@ -93,6 +93,18 @@ For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and ins
 
 Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). [Report security concerns privately](SECURITY.md).
 
+## Development branch features
+
+The following modules are available from this branch. Build and pack this checkout with Node.js 24 to test them. The npm preview above does not include them.
+
+| Area | Start here |
+| --- | --- |
+| Independent evidence | [KMS signing, S3 retention and offline verification](docs/audit.md) |
+| Runtime | [Delivery and timers](docs/delivery.md) · [Versioned payloads](docs/payloads.md) |
+| Developer experience | [Read-only Inspector and version comparison](docs/inspector.md) |
+| Agents | [Session recovery, tool playback and Python client](docs/agents.md) |
+| Operations | [Cloud recovery drill and cost estimation](ops/README.md) |
+
 ## Development branch operations
 
 See the [observability guide](docs/operations.md) for the local Inspector, structured command diagnostics, OpenTelemetry spans and optional CDK monitoring. The [incident runbook](docs/runbook.md) includes a SQLite restore drill. These changes are under development and are not in the 0.1.0 package.
