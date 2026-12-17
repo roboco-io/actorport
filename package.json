@@ -19,7 +19,8 @@
     "./audit": "./dist/audit.js",
     "./audit-cdk": "./dist/audit-cdk.js",
     "./delivery": "./dist/delivery.js",
-    "./payloads": "./dist/payloads.js"
+    "./payloads": "./dist/payloads.js",
+    "./schedule": "./dist/schedule.js"
   },
   "bin": {
     "actorport": "dist/cli.js",
@@ -51,6 +52,7 @@
     "jose": "^6.3.1"
   },
   "devDependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1192.0",
     "@opentelemetry/sdk-trace-base": "^2.12.1",
     "@types/node": "^24.19.5",
     "prettier": "^3.10.3",

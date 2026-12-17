@@ -23,6 +23,8 @@ export async function execute(
     case "check-receipts":
       return checkReceipts(db, actor);
     case "call":
+      if (typeof id === "string" && id.startsWith("delivery:"))
+        throw Error("Reserved delivery ID");
       return invoke(db, def, actor, id, command, caller, observer);
     case "history":
       return history(db, actor);
