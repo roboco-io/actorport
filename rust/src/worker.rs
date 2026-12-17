@@ -53,6 +53,24 @@ pub fn invoke(
 pub async fn run(
     reducer: impl Reducer + Sync + Send + 'static,
 ) -> Result<(), lambda_runtime::Error> {
+    run_with(reducer, None).await
+}
+
+#[cfg(feature = "lambda")]
+pub async fn run_with(
+    reducer: impl Reducer + Sync + Send + 'static,
+    program: Option<crate::process::Program>,
+) -> Result<(), lambda_runtime::Error> {
+    let evaluate = |input: Vec<u8>, deadline| {
+        let reducer = &reducer;
+        let program = &program;
+        async move {
+            match program {
+                Some(p) => p.invoke(reducer, &input, deadline).await,
+                None => invoke(reducer, &input, deadline),
+            }
+        }
+    };
     use lambda_runtime::{service_fn, LambdaEvent};
     use serde_json::value::RawValue;
     use std::{io::Read, time::Duration};
@@ -61,11 +79,10 @@ pub async fn run(
         std::io::stdin()
             .take(MAX_FRAME as u64 + 1)
             .read_to_end(&mut input)?;
-        let result = invoke(&reducer, &input, Instant::now() + Duration::from_secs(30))?;
+        let result = evaluate(input, Instant::now() + Duration::from_secs(30)).await?;
         serde_json::to_writer(std::io::stdout(), &result)?;
         return Ok(());
     }
-    let reducer = &reducer;
     lambda_runtime::run(service_fn(|event: LambdaEvent<Box<RawValue>>| async move {
         let now = Instant::now();
         let remaining = event
@@ -74,7 +91,7 @@ pub async fn run(
             .duration_since(std::time::SystemTime::now())
             .unwrap_or_default();
         let deadline = now.checked_add(remaining).ok_or("expired")?;
-        invoke(reducer, event.payload.get().as_bytes(), deadline)
+        evaluate(event.payload.get().as_bytes().to_vec(), deadline).await
     }))
     .await
 }

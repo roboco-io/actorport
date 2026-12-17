@@ -1,7 +1,8 @@
 use actorport_verify::{
     counter::transition,
     execution::{Delivery, Policy, Reply, Request, Selection},
-    worker::{run, Reducer},
+    process::Program,
+    worker::{run_with, Reducer},
 };
 use serde_json::json;
 
@@ -14,29 +15,31 @@ impl Policy for Counter {
             && r.input.is_i64()
     }
     fn allows(&self, r: &Request, reply: &Reply) -> bool {
-        match reply {
-            Reply::Rejected(reason) => reason == "range",
-            Reply::Proposal {
-                state,
-                result,
-                plan,
-            } => {
-                state.is_i64()
+        let expected = transition(r.state.as_i64().unwrap(), r.input.as_i64().unwrap());
+        match (expected, reply) {
+            (Err(_), Reply::Rejected(reason)) => reason == "range",
+            (
+                Ok((total, messages)),
+                Reply::Proposal {
+                    state,
+                    result,
+                    plan,
+                },
+            ) => {
+                state.as_i64() == Some(total)
                     && result == state
-                    && plan.len() == 2
-                    && plan.iter().zip(["total", "change"]).all(|(d, op)| {
-                        d.target
-                            == [
-                                r.binding.actor[0].clone(),
-                                "observer".into(),
-                                r.binding.actor[2].clone(),
-                            ]
+                    && plan.len() == messages.len()
+                    && plan.iter().zip(messages).all(|(d, (op, value))| {
+                        d.target[0] == r.binding.actor[0]
+                            && d.target[1] == "observer"
+                            && d.target[2] == r.binding.actor[2]
                             && d.operation == op
                             && d.command_schema == "event-1"
-                            && d.input.is_i64()
+                            && d.input.as_i64() == Some(value)
                             && d.due.is_none()
                     })
             }
+            _ => false,
         }
     }
 }
@@ -75,5 +78,19 @@ impl Reducer for Counter {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), lambda_runtime::Error> {
-    run(Counter(std::env::var("ACTORPORT_ARTIFACT_HASH")?)).await
+    let args = match std::env::var("ACTORPORT_COUNTER_ENGINE").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("rust") => None,
+        Ok("python") => Some(vec!["-E", "-s", "-B", "protocol/counter_process.py"]),
+        Ok("typescript") => Some(vec!["protocol/counter_process.mts"]),
+        _ => return Err("engine".into()),
+    };
+    let program = if let Some(args) = args {
+        Some(Program {
+            executable: std::env::var("ACTORPORT_INTERPRETER")?.into(),
+            arguments: args.into_iter().map(String::from).collect(),
+        })
+    } else {
+        None
+    };
+    run_with(Counter(std::env::var("ACTORPORT_ARTIFACT_HASH")?), program).await
 }

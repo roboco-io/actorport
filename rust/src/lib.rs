@@ -2,6 +2,8 @@
 pub mod counter;
 pub mod execution;
 pub mod portable;
+#[cfg(feature = "lambda")]
+pub mod process;
 pub mod worker;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ed25519_dalek::{pkcs8::DecodePublicKey, Signature, VerifyingKey};

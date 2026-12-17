@@ -121,11 +121,41 @@ event or a single raw text edit from [the cases](counter-worker.json) to
 the same Rust binary through `--local`. Each client checks the complete
 reply, including the request binding and ordered plan. Overflow must
 produce a bound rejection. Invalid assignments must fail without a reply.
-For admitted events the harness also runs the [Python reducer](counter_reducer.py)
-in process. Rust and Python must each match the same canonical reply for
-positive and negative deltas and overflow. Rust handles admission and
-binding validation. TypeScript remains a client. This check does not cover
-process isolation or deployed Lambda behavior.
+
+### Counter process adapters
+
+The default counter evaluates in Rust. To run the same assignment through
+the [TypeScript](counter_reducer.mts) or [Python](counter_reducer.py)
+reducer, build the worker as above and run from the repository root.
+
+```sh
+export ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64})
+ACTORPORT_COUNTER_ENGINE=typescript ACTORPORT_INTERPRETER="$(node -p process.execPath)" \
+  rust/target/debug/actorport-counter --local < protocol/counter-event.json
+ACTORPORT_COUNTER_ENGINE=python ACTORPORT_INTERPRETER="$(python3 -c 'import sys; print(sys.executable)')" \
+  rust/target/debug/actorport-counter --local < protocol/counter-event.json
+```
+
+The host chooses the engine and absolute interpreter path from trusted
+configuration. It admits the raw assignment before starting any child.
+Each process reads one four-byte big-endian length followed by one JSON
+assignment and writes one reply with the same framing. Both frames have
+a 5,000,000-byte payload limit. The host requires EOF and successful exit.
+It checks the deadline, binding, arithmetic and ordered plan before
+returning a reply. A failed evaluation produces no usable proposal.
+
+The test replays the committed rows of two fixed histories in fresh
+processes. It compares the complete replies against Rust without running
+a dispatcher. The harness also exercises warm invocations over a loopback
+Lambda Runtime API and a stalled reducer. Child processes receive an empty
+environment. This does not restrict filesystem or network access. Use
+trusted code only. These tests do not prove isolation of untrusted code.
+
+A deployment needs the selected interpreter and reducer files under the
+same relative paths in its trusted bundle. Pin the digest of that bundle
+separately for each engine. The fixture digest is synthetic. The AL2023
+container test covers the native worker only. Live AWS validation remains
+part of P5.
 
 ## SQLite recovery tests
 

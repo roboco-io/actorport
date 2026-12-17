@@ -2,15 +2,276 @@ const test = require("node:test");
 const { execFileSync } = require("node:child_process");
 const { resolve } = require("node:path");
 
-test("Python and TypeScript check the same Rust counter worker", () => {
+let executable;
+test.before(() => {
   const cwd = resolve(__dirname, "..");
-  const build = execFileSync("cargo", [
-    "build", "--offline", "--locked", "--manifest-path", "rust/Cargo.toml",
-    "--features", "lambda", "--bin", "actorport-counter", "--message-format=json",
-  ], { cwd, encoding: "utf8" });
-  const { executable } = build.trim().split("\n").map(line => JSON.parse(line))
-    .find(row => row.target?.name === "actorport-counter" && row.executable);
-  const env = { ...process.env, ACTORPORT_ARTIFACT_HASH: "a".repeat(64) };
-  execFileSync("python3", ["-B", "protocol/counter_check.py", executable], { cwd, env });
-  execFileSync(process.execPath, ["protocol/counter_check.mts", executable], { cwd, env });
+  const build = execFileSync(
+    "cargo",
+    [
+      "build",
+      "--offline",
+      "--locked",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "--features",
+      "lambda",
+      "--bin",
+      "actorport-counter",
+      "--message-format=json",
+    ],
+    { cwd, encoding: "utf8" },
+  );
+  executable = build
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line))
+    .find(
+      (row) => row.target?.name === "actorport-counter" && row.executable,
+    ).executable;
 });
+
+test("Python and TypeScript check the same Rust counter worker", () => {
+  const cwd = root;
+  const env = { ...process.env, ACTORPORT_ARTIFACT_HASH: "a".repeat(64) };
+  execFileSync("python3", ["-B", "protocol/counter_check.py", executable], {
+    cwd,
+    env,
+  });
+  execFileSync(process.execPath, ["protocol/counter_check.mts", executable], {
+    cwd,
+    env,
+  });
+});
+
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { spawnSync } = require("node:child_process");
+const {
+  readFileSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+} = require("node:fs");
+const { tmpdir } = require("node:os");
+const root = resolve(__dirname, "..");
+const event = require("../protocol/counter-event.json");
+const python = execFileSync(
+  "python3",
+  ["-c", "import sys;print(sys.executable)"],
+  { encoding: "utf8" },
+).trim();
+
+function invoke(engine, input, cwd = root) {
+  return spawnSync(executable, ["--local"], {
+    cwd,
+    input,
+    encoding: "utf8",
+    timeout: 5000,
+    env: {
+      ...process.env,
+      ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
+      ACTORPORT_COUNTER_ENGINE: engine,
+      ACTORPORT_INTERPRETER: engine === "python" ? python : process.execPath,
+    },
+  });
+}
+
+test("isolated reducers replay committed histories and ordered plans without delivery", () => {
+  for (const history of require("../protocol/counter.json")) {
+    const replay = (engine) => {
+      let state = 0;
+      const replies = [];
+      for (const [
+        id,
+        caller,
+        input,
+        outcome,
+        version,
+        next,
+        messages,
+      ] of history) {
+        if (outcome !== "committed") continue;
+        const binding = {
+          ...event.binding,
+          commandId: id,
+          attemptId: "a" + id,
+          executionId: "e" + id,
+          baseVersion: version - 1,
+          stateHash: createHash("sha256")
+            .update(JSON.stringify(state))
+            .digest("hex"),
+        };
+        const result = invoke(
+          engine,
+          JSON.stringify({ ...event, state, caller, input, binding }),
+        );
+        assert.equal(result.status, 0, result.stderr);
+        const reply = JSON.parse(result.stdout);
+        assert.deepEqual(reply.binding, binding);
+        assert.equal(reply.state, next);
+        assert.deepEqual(
+          reply.plan.map((d) => [d.operation, d.input]),
+          messages,
+        );
+        replies.push(result.stdout);
+        state = reply.state;
+      }
+      assert.equal(replies.length, 2);
+      return replies;
+    };
+    const expected = replay("rust");
+    for (const engine of ["typescript", "python"]) {
+      assert.deepEqual(replay(engine), expected);
+      assert.deepEqual(replay(engine), expected);
+    }
+  }
+});
+
+test("all engines agree on admission, rejection and proposal vectors", () => {
+  const sample = readFileSync(
+    resolve(root, "protocol/counter-event.json"),
+    "utf8",
+  );
+  for (const v of require("../protocol/counter-worker.json")) {
+    const input = v.replace ? sample.replace(...v.replace) : sample;
+    for (const engine of ["typescript", "python"]) {
+      const r = invoke(engine, input);
+      assert.equal(r.status, v.error ? 1 : 0, v.id + r.stderr);
+      if (v.error) {
+        assert.equal(r.stdout, "");
+        assert.equal(r.stderr.trim(), 'Error: "' + v.error + '"');
+      } else {
+        assert.deepEqual(JSON.parse(r.stdout), {
+          binding: event.binding,
+          ...v.reply,
+        });
+      }
+    }
+  }
+});
+
+test("a broken child cannot return a usable proposal", (t) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), "actorport-worker-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(resolve(cwd, "protocol"));
+  const input = JSON.stringify(event);
+  const valid = JSON.parse(invoke("rust", input).stdout);
+  const frame = (reply) => {
+    const data = Buffer.from(JSON.stringify(reply));
+    const size = Buffer.alloc(4);
+    size.writeUInt32BE(data.length);
+    return Buffer.concat([size, data]);
+  };
+  const stale = {
+    ...valid,
+    binding: { ...valid.binding, executionId: "other" },
+  };
+  for (const [output, error] of [
+    [Buffer.alloc(4), "size"],
+    [Buffer.alloc(4, 255), "size"],
+    [frame(valid).subarray(0, -1), "frame"],
+    [Buffer.concat([frame(valid), frame(valid)]), "trailing"],
+    [frame(stale), "stale_reply"],
+    [frame({ ...valid, plan: valid.plan.slice().reverse() }), "policy"],
+    [frame({ ...valid, state: 8, result: 8 }), "policy"],
+    [frame(valid), "exit"],
+  ]) {
+    writeFileSync(
+      resolve(cwd, "protocol/counter_process.py"),
+      [
+        "import os,sys",
+        "sys.stdin.buffer.read()",
+        "if 'ACTORPORT_ARTIFACT_HASH' in os.environ: raise SystemExit(2)",
+        "sys.stdout.buffer.write(bytes.fromhex('" +
+          output.toString("hex") +
+          "'))",
+        "raise SystemExit(" + (error === "exit" ? 1 : 0) + ")",
+      ].join("\n"),
+    );
+    const result = invoke("python", input, cwd);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr.trim(), 'Error: "' + error + '"');
+  }
+});
+
+test("both subprocesses handle warm Lambda Runtime API invocations", () => {
+  for (const engine of ["typescript", "python"]) {
+    execFileSync(
+      python,
+      ["scripts/rust-lambda.py", executable, "protocol/counter-event.json"],
+      {
+        cwd: root,
+        timeout: 30000,
+        stdio: "pipe",
+        env: {
+          ...process.env,
+          ACTORPORT_COUNTER_ENGINE: engine,
+          ACTORPORT_INTERPRETER:
+            engine === "python" ? python : process.execPath,
+        },
+      },
+    );
+  }
+});
+
+test(
+  "Lambda deadline stops a stalled reducer before a reply",
+  { timeout: 10000 },
+  async (t) => {
+    const cwd = mkdtempSync(resolve(tmpdir(), "actorport-stall-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    mkdirSync(resolve(cwd, "protocol"));
+    writeFileSync(
+      resolve(cwd, "protocol/counter_process.py"),
+      "import time\ntime.sleep(60)\n",
+    );
+    const server = require("node:http").createServer();
+    t.after(() => {
+      server.close();
+      server.closeAllConnections();
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const result = new Promise((resolve, reject) => {
+      server.on("request", (req, res) => {
+        if (req.method === "GET") {
+          res.writeHead(200, {
+            "Lambda-Runtime-Aws-Request-Id": "one",
+            "Lambda-Runtime-Deadline-Ms": String(Date.now() + 500),
+            "Lambda-Runtime-Invoked-Function-Arn": "test",
+          });
+          res.end(JSON.stringify(event));
+        } else {
+          let body = "";
+          req.on("data", (chunk) => (body += chunk));
+          req.on("end", () => {
+            res.writeHead(202);
+            res.end();
+            resolve([req.url, body]);
+          });
+        }
+      });
+      const child = require("node:child_process").spawn(executable, [], {
+        cwd,
+        stdio: "ignore",
+        env: {
+          ...process.env,
+          ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
+          ACTORPORT_COUNTER_ENGINE: "python",
+          ACTORPORT_INTERPRETER: python,
+          AWS_LAMBDA_RUNTIME_API: "127.0.0.1:" + server.address().port,
+          AWS_LAMBDA_FUNCTION_NAME: "counter",
+          AWS_LAMBDA_FUNCTION_VERSION: "1",
+          AWS_LAMBDA_FUNCTION_MEMORY_SIZE: "128",
+        },
+      });
+      t.after(() => child.kill());
+      child.once("error", reject);
+      child.once("exit", () => reject(new Error("worker exited")));
+    });
+    const [path, body] = await result;
+    assert.equal(path, "/2018-06-01/runtime/invocation/one/error");
+    assert.equal(JSON.parse(body).errorMessage, "expired");
+  },
+);

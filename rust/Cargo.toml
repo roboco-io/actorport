@@ -14,7 +14,7 @@ ed25519-dalek = {version="3",features=["pem"]}
 serde = "1"
 serde_json = {version="1",features=["raw_value"]}
 lambda_runtime = {version="1.5.1",default-features=false,optional=true}
-tokio = {version="1",features=["macros","rt"],optional=true}
+tokio = {version="1",features=["macros","rt","time","process","io-util"],optional=true}
 sha2 = "0.10"
 time = { version = "0.3.55", features = ["parsing","macros"] }
 
