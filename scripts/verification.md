@@ -30,3 +30,7 @@ Run `python3 scripts/test-ralph.py` after changing the gate. It creates a tempor
 The worker separately reviews affected behavior, regression tests, model fidelity and performance methodology. These judgments are not automatic approvals. Local verification cannot certify the AWS trial, a real pilot, security review or production release.
 
 A full run preserves the packed npm archive as candidate.tgz beside report.json. Keep both files private and together. The [endurance preparation step](../soak/README.md) compares the checked-out Git tree and the archive SHA-256 with that report before assigning a fresh stack name. A trial does not publish a package.
+
+## Rust migration branch
+
+Full runs on this branch also require stable Rust with rustfmt and Clippy. They check the locked crate, build the independent CLI and compare the raw profile and signed exports via scripts/rust-interop.py. See the [Rust track](rust-loop.md) for the opt-in worker queue. The normal npm package does not include the prototype.

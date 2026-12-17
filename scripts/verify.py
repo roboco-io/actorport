@@ -118,6 +118,30 @@ def run_gate(source, evidence, tree, paths, full, index):
                 "python/tests",
                 "-v",
             )
+            cargo = ["--manifest-path", "rust/Cargo.toml"]
+            check("rust-format", "cargo", "fmt", *cargo, "--all", "--", "--check")
+            check(
+                "rust-clippy",
+                "cargo",
+                "clippy",
+                *cargo,
+                "--locked",
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings",
+            )
+            check("rust-tests", "cargo", "test", *cargo, "--locked", "--all-targets")
+            check(
+                "rust-cli",
+                "cargo",
+                "build",
+                *cargo,
+                "--locked",
+                "--bin",
+                "actorport-verify",
+            )
+            check("rust-interop", python, "scripts/rust-interop.py")
             for model in ("ActorCommit", "Concurrent", "Delivery"):
                 folder = evidence / model
                 check(
@@ -207,6 +231,7 @@ def main():
         action="store_true",
         help="Restrict a worker diff and select checks by changed paths",
     )
+    parser.add_argument("--track", choices=["default", "rust"], default="default")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="actorport-gate-") as tmp:
         index = Path(tmp) / "index"
@@ -221,8 +246,16 @@ def main():
         if args.iteration:
             allowed = ("src/", "test/", "docs/", "examples/", "spec/", "python/")
             files = {"package.json", "package-lock.json", "README.md", "tsconfig.json"}
+            if args.track == "rust":
+                allowed = ("rust/", "protocol/")
+                files = {
+                    p
+                    for p in paths
+                    if p.startswith("test/rust-") and p.endswith(".test.cjs")
+                }
             if (
-                not paths
+                "protocol/preview.json" in paths
+                or not paths
                 or "docs/v1.md" in paths
                 or any(p not in files and not p.startswith(allowed) for p in paths)
             ):

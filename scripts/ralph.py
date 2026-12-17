@@ -14,7 +14,6 @@ os.umask(0o077)
 root = Path(__file__).resolve().parents[1]
 state = root / ".actorport" / "ralph"
 state.mkdir(parents=True, exist_ok=True)
-prompt = (root / "scripts/ralph-prompt.md").read_text()
 lock = (state / "controller.lock").open("w")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
@@ -45,6 +44,7 @@ def run(cmd, out, timeout):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--track", choices=["default", "rust"], default="default")
     parser.add_argument("--passes", type=int, required=True)
     parser.add_argument("worker", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -52,6 +52,8 @@ def main():
         parser.error(
             "Use --passes 1..100 and a worker command accepting a final prompt."
         )
+    prompt_file = "rust-prompt.md" if args.track == "rust" else "ralph-prompt.md"
+    prompt = (root / "scripts" / prompt_file).read_text()
     branch = git("branch", "--show-current")
     if not branch.startswith("work/v1-") or git("status", "--porcelain"):
         sys.exit("Start with a clean work/v1-* branch.")
@@ -65,7 +67,7 @@ def main():
             sys.exit("Branch changed")
         start = git("rev-parse", "HEAD")
         out = state / (str(time.time_ns()) + ".log")
-        report(f"Starting {start} {out.name}")
+        report(f"Starting {start} {out.name} track={args.track}")
         result = run([*args.worker, prompt], out, 3600)
         if result:
             report(f"Worker failed {result}. See {out.name}")
@@ -89,7 +91,17 @@ def main():
                     "Worker changed the index or controller files. Review before continuing."
                 )
                 return 1
-            if run([sys.executable, "scripts/verify.py", "--iteration"], out, 1800):
+            if run(
+                [
+                    sys.executable,
+                    "scripts/verify.py",
+                    "--iteration",
+                    "--track",
+                    args.track,
+                ],
+                out,
+                1800,
+            ):
                 failed = True
                 unchanged += 1
                 report(
@@ -125,7 +137,12 @@ def main():
                 git(
                     "commit",
                     "-m",
-                    "Advance ActorPort release checks for " + ", ".join(paths[:3]),
+                    (
+                        "Advance Rust migration in "
+                        if args.track == "rust"
+                        else "Advance ActorPort release checks for "
+                    )
+                    + ", ".join(paths[:3]),
                 )
                 report(
                     f"Verified {git('rev-parse', 'HEAD')} tree {tree}. See {out.name}"
