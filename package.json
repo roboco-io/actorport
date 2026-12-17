@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@aws-sdk/client-cloudformation": "^3.1192.0",
+    "@aws-sdk/client-sqs": "^3.1192.0",
     "@opentelemetry/sdk-trace-base": "^2.12.1",
     "@types/node": "^24.19.5",
     "prettier": "^3.10.3",
