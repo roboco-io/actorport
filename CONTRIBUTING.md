@@ -12,7 +12,7 @@ Follow the [code of conduct](CODE_OF_CONDUCT.md). Use synthetic data in public e
 ## Set up local verification
 
 After checking out the target branch, install the [verification prerequisites](scripts/verification.md).
-Use Node.js 24 and a trusted checkout. Start Docker, then run these commands from the repository root.
+Use Node.js 24, JDK 21, Go and a trusted checkout. The DynamoDB trial crate requires a current stable Rust toolchain and a C compiler. Start Docker, then run these commands from the repository root.
 
 ```sh
 npm ci

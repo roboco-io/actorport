@@ -97,6 +97,10 @@ Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CON
 
 The [transition plan](docs/rust-migration.md) starts with the [portable evidence profile](protocol/README.md) and an experimental independent verifier. The existing TypeScript host remains the reference. The npm package does not require Rust.
 
+The [DynamoDB trial](protocol/rollout/README.md) compares the Rust counter
+with the released Node.js path and records the synthetic canary and rollback.
+The [protocol examples](protocol/README.md) exercise local reducer bindings.
+
 ## Release validation
 
 See the [six-pillar review](docs/well-architected.md), [Cognito cutover](docs/identity-rehearsal.md), [independent custody](docs/custody.md), [history export limits](docs/history-limits.md) and [AWS queue pilot](ops/pilot/README.md). The [evidence ledger](docs/v1-evidence.md) distinguishes observed results from pending trials.

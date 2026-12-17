@@ -2,6 +2,20 @@
 
 Decision proposed on 2026-12-18. Keep the [TypeScript host at 3264960](https://github.com/roboco-io/actorport/tree/32649609eae6a0dfd23d83694f8139946aab4749) as the reference. The [protocol study](../research/protocol/README.md) and its raw inputs are the starting evidence. The current npm release, running AWS trials and persisted histories stay on their existing paths.
 
+## Development evidence
+
+The 2026-12-18 [P5 and P6 rehearsal](../protocol/rollout/README.md)
+ran a Rust Lambda and a fenced Node.js 0.1.0 reference against DynamoDB
+in Seoul. Both verified 80 warm commits. Rust used less peak memory and
+had a higher p99 in this small sample. The driver exercised a client deadline,
+a lost acknowledgement, concurrent writes, a read-only shadow, one synthetic
+canary and a logical backup restore into a second table. The restored Node
+writer continued from the Rust head. The disposable stack was deleted.
+
+The existing Node.js host remains the default. A production switch needs
+feature parity beyond the counter, sustained measurements, recovery tests
+against a production-equivalent backup and operator approval.
+
 ## Ownership
 
 The host owns authenticated identity, authorization, admission, receipts, retry policy, commits, delivery, clock input and evidence. A reducer receives a snapshot and a command. It can propose state and an ordered plan of messages and timers. Only the host can make the proposal durable. An independent verifier consumes exports, a pinned public key and an expected actor and head. It never runs user code or needs database access.
