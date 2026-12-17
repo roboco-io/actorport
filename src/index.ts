@@ -2,10 +2,13 @@ import { CommandTrace, type Observer, type CommandEvent } from "./telemetry";
 export type { CommandEvent, Observer } from "./telemetry";
 import { createHash, randomUUID, sign, verify } from "node:crypto";
 
+export type Message = { to: string; command: unknown; dueAt?: number };
+export const MAX_PENDING = 64;
 export interface Actor<S, C> {
   version: string;
   initial: S;
   reduce(state: S, command: C): S;
+  messages?(stateAfter: S, command: C): readonly Message[];
 }
 export function defineActor<S, C>(actor: Actor<S, C>) {
   return actor;
@@ -21,10 +24,13 @@ export type Entry = {
   code: string;
   state: unknown;
   previous: string;
+  messages?: readonly Message[];
   hash: string;
 };
 export interface Store {
   // Required for checkEmpty. Include keys outside the current record format.
+  pending?(actor: string, limit: number): Promise<string[]>;
+  dismiss?(actor: string, key: string): Promise<void>;
   hasRecords?(actor: string): Promise<boolean>;
   get(actor: string, key: string): Promise<any>;
   list(
@@ -238,6 +244,53 @@ export async function attempts(db: Store, actor: string) {
   );
 }
 
+export function destination(sender: string, to: string) {
+  validateId(sender);
+  validateId(to);
+  check(!to.startsWith("tenant:"), "Use an unqualified destination");
+  if (!sender.startsWith("tenant:")) return to;
+  const match = sender.match(/^tenant:[A-Za-z0-9_-]{1,64}\//);
+  check(match, "Invalid tenant sender");
+  return validateId(match[0] + to);
+}
+
+export function messageKey(version: number, index: number, message: Message) {
+  return (
+    "o" +
+    String(message.dueAt ?? 0).padStart(16, "0") +
+    ":" +
+    key(version) +
+    ":" +
+    String(index).padStart(2, "0")
+  );
+}
+
+function plan<S, C>(def: Actor<S, C>, actor: string, state: S, command: C) {
+  if (!def.messages) return [];
+  const messages = def.messages(
+    structuredClone(state),
+    structuredClone(command),
+  );
+  check(
+    Array.isArray(messages) && messages.length <= 16,
+    "At most 16 outbound messages per command",
+  );
+  canonical(messages);
+  for (const item of messages) {
+    check(
+      item && typeof item === "object" && Object.hasOwn(item, "command"),
+      "Invalid message",
+    );
+    destination(actor, item.to);
+    if (Object.hasOwn(item, "dueAt"))
+      check(
+        Number.isSafeInteger(item.dueAt) && item.dueAt > 0,
+        "Invalid timer deadline",
+      );
+  }
+  return structuredClone(messages) as readonly Message[];
+}
+
 export async function invoke<S, C>(
   db: Store,
   def: Actor<S, C>,
@@ -316,6 +369,7 @@ export async function invoke<S, C>(
       trace?.phase();
       const version = (head?.version ?? 0) + 1;
       let state: S;
+      let messages: readonly Message[];
       try {
         check(!head || head.code === def.version, "Actor code version changed");
         trace?.phase("reduceMs");
@@ -323,9 +377,11 @@ export async function invoke<S, C>(
           structuredClone(head ? head.state : def.initial),
           structuredClone(command),
         );
+        messages = plan(def, actor, state, command);
         trace?.phase();
         check(
-          Buffer.byteLength(canonical(state)) +
+          (messages.length ? Buffer.byteLength(canonical(messages)) : 0) +
+            Buffer.byteLength(canonical(state)) +
             Buffer.byteLength(canonical(command)) <
             300000,
           "Transition too large",
@@ -335,7 +391,20 @@ export async function invoke<S, C>(
         await log("rejected");
         throw e;
       }
+      const outbox: Record<string, unknown> = {};
+      if (messages.length) {
+        check(db.pending && db.dismiss, "Store does not support delivery");
+        const backlog = await db.pending(actor, MAX_PENDING);
+        if (backlog.length + messages.length > MAX_PENDING) {
+          await log("contention");
+          throw Error("Outbox full. Drain before retrying");
+        }
+        messages.forEach((item, index) => {
+          outbox[messageKey(version, index, item)] = { version, index };
+        });
+      }
       const data = {
+        ...(messages.length ? { messages } : {}),
         ...request,
         attempt,
         time,
@@ -348,6 +417,7 @@ export async function invoke<S, C>(
       trace?.phase("commitMs");
       if (
         await db.insert(actor, {
+          ...outbox,
           [key(version)]: entry,
           ["c" + id]: {
             version,
@@ -600,6 +670,11 @@ export function replay<S, C>(
   for (const e of entries.slice(0, version)) {
     check(e.code === def.version, "Actor code version changed");
     state = def.reduce(state, structuredClone(e.command) as C);
+    check(
+      digest(plan(def, e.actor, state, e.command as C)) ===
+        digest(e.messages ?? []),
+      "Message replay diverged at " + e.version,
+    );
     check(digest(state) === digest(e.state), "Replay diverged at " + e.version);
   }
   return state;

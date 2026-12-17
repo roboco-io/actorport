@@ -2,6 +2,7 @@ import {
   DynamoDBClient,
   QueryCommand,
   GetItemCommand,
+  DeleteItemCommand,
   TransactWriteItemsCommand,
   TransactionCanceledException,
   type AttributeValue,
@@ -62,6 +63,31 @@ export class CloudStore implements Store {
       cursor = page.LastEvaluatedKey;
     } while (!last && cursor);
     return result;
+  }
+  async pending(actor: string, limit: number) {
+    const { Items } = await db.send(
+      new QueryCommand({
+        TableName,
+        ConsistentRead: true,
+        KeyConditionExpression: "actor = :actor AND begins_with(k,:prefix)",
+        ExpressionAttributeValues: {
+          ":actor": { S: actor },
+          ":prefix": { S: "o" },
+        },
+        ProjectionExpression: "k",
+        Limit: limit,
+      }),
+    );
+    return (Items ?? []).map((row) => row.k.S!);
+  }
+  async dismiss(actor: string, k: string) {
+    if (!k.startsWith("o")) throw Error("Expected outbox key");
+    await db.send(
+      new DeleteItemCommand({
+        TableName,
+        Key: { actor: { S: actor }, k: { S: k } },
+      }),
+    );
   }
   async insert(a: string, items: Record<string, unknown>) {
     try {

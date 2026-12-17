@@ -40,6 +40,18 @@ export class LocalStore implements Store {
         return row;
       });
   }
+  async pending(actor: string, limit: number) {
+    return this.db
+      .prepare(
+        "SELECT k FROM records WHERE actor=? AND k >= 'o' AND k < 'p' ORDER BY k LIMIT ?",
+      )
+      .all(actor, limit)
+      .map((row) => String(row.k));
+  }
+  async dismiss(actor: string, k: string) {
+    if (!k.startsWith("o")) throw Error("Expected outbox key");
+    this.db.prepare("DELETE FROM records WHERE actor=? AND k=?").run(actor, k);
+  }
   async insert(a: string, items: Record<string, unknown>) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
