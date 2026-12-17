@@ -1,6 +1,11 @@
 const fs = require("node:fs");
 const { DynamoDBClient, QueryCommand } = require("@aws-sdk/client-dynamodb");
-const { Table } = require("../.actorport/outputs.json").ActorPortSoakV1;
+const candidate = fs.existsSync(".actorport/candidate.json")
+  ? require("../.actorport/candidate.json")
+  : null;
+const { Table } = require("../.actorport/outputs.json")[
+  candidate?.name ?? "ActorPortSoakV1"
+];
 const start = +fs.readFileSync(".actorport/start", "utf8");
 const db = new DynamoDBClient({ region: "ap-northeast-2" });
 async function main() {
@@ -64,6 +69,7 @@ async function main() {
   const report = {
     result: complete ? "pass" : final ? "fail" : "pending",
     start,
+    candidate,
     commits,
     retries,
     completed: slots - missing.length,

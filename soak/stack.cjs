@@ -11,8 +11,17 @@ const fs = require("node:fs");
 const start = Number(fs.readFileSync(".actorport/start", "utf8"));
 if (!Number.isSafeInteger(start) || start % 60000 !== 0)
   throw Error("Set start epoch milliseconds at minute boundary");
+const candidate = fs.existsSync(".actorport/candidate.json")
+  ? require("../.actorport/candidate.json")
+  : null;
+if (
+  candidate &&
+  (!/^ActorPortRC[a-f0-9]{12}$/.test(candidate.name) ||
+    candidate.start !== start)
+)
+  throw Error("Invalid candidate");
 const app = new c.App();
-const stack = new c.Stack(app, "ActorPortSoakV1", {
+const stack = new c.Stack(app, candidate?.name ?? "ActorPortSoakV1", {
   env: { region: "ap-northeast-2" },
 });
 const removalPolicy = c.RemovalPolicy.DESTROY;
@@ -30,6 +39,13 @@ buildSync({
   platform: "node",
   bundle: true,
   target: "node24",
+  alias: candidate
+    ? {
+        "@actorport-trial": require("node:path").resolve(
+          ".actorport/installed/node_modules/@roboco/actorport/dist",
+        ),
+      }
+    : { "@actorport-trial": require("node:path").resolve("dist") },
   outfile: ".actorport/asset/index.js",
 });
 const fn = new l.Function(stack, "Work", {

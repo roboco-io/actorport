@@ -39,3 +39,15 @@ Use a fresh in-memory LocalStore for each case. These probes establish applicati
 ## Outstanding deployment evidence
 
 The release owner should confirm approved recovery objectives, identity rotation, rollback, archival custody, account-level threat detection, resource tags and alert subscriptions. Recheck each finding on the release candidate. The [endurance trial](../soak/README.md) targets an earlier revision. A single maturity score would obscure the untested controls. No historical comparison is available.
+
+## Follow-up after the initial review
+
+| Finding | Engineering change | Remaining validation |
+| --- | --- | --- |
+| OPS-02 | Optional SNS routing for dispatcher errors, a three-period missing-tick alarm, archive lag and failed batches | Exercise a stopped stream, validate end-to-end alerts and agree on timing with operators. |
+| SEC-01 | A separate acknowledger validates a pending key, decision and delivery receipt. IAM constrains deletes to configured senders. Separate-account policy synthesis tests cover the vault. | Keep route code trusted. IAM does not restrict sort keys. No live cross-account trust or revocation test was performed. |
+| REL-08 | Bound stream retries and route failed batches to an encrypted queue. Document recovery from independently verified source data. | Reconcile omissions under a prolonged outage and verify complete coverage independently. |
+| REL-07 | Reproduce rejected work, restore the authorized route, then drain and verify each effect. The Seoul timer test exercised the new acknowledgement path. | Set and test the recovery time goal for a stalled production sender. |
+| PERF-05 | Limit composite reads. Pin each paged history export to a terminal version. | Measure latency and client memory under representative concurrency. Large attempt exports still require separate handling. |
+
+The release decision remains on hold. Capacity and retention findings remain open. See the [evidence ledger](v1-evidence.md) for the limits of each run.

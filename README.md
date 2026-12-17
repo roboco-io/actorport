@@ -93,6 +93,10 @@ For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and ins
 
 Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). [Report security concerns privately](SECURITY.md).
 
+## Release validation
+
+See the [six-pillar review](docs/well-architected.md), [Cognito cutover](docs/identity-rehearsal.md), [independent custody](docs/custody.md), [history export limits](docs/history-limits.md) and [AWS queue pilot](ops/pilot/README.md). The [evidence ledger](docs/v1-evidence.md) distinguishes observed results from pending trials.
+
 ## Development branch features
 
 The following modules are available from this branch. Build and pack this checkout with Node.js 24 to test them. The npm preview above does not include them.

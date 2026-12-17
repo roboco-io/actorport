@@ -145,6 +145,7 @@ def run_gate(source, evidence, tree, paths, full, index):
             manifest["archive_sha256"] = hashlib.sha256(
                 archive.read_bytes()
             ).hexdigest()
+            (evidence / "candidate.tgz").write_bytes(archive.read_bytes())
             check(
                 "install-archive",
                 "npm",

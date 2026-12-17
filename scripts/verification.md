@@ -28,3 +28,5 @@ Each run writes a private directory under `.actorport/ralph/verification/` conta
 Run `python3 scripts/test-ralph.py` after changing the gate. It creates a temporary Git repository from the tracked files, uses scripted workers and saves evidence under `.actorport/ralph/rehearsals/`. It checks a documentation commit, a concurrent edit, a missing audit write and a successful code commit. No AI session is started.
 
 The worker separately reviews affected behavior, regression tests, model fidelity and performance methodology. These judgments are not automatic approvals. Local verification cannot certify the AWS trial, a real pilot, security review or production release.
+
+A full run preserves the packed npm archive as candidate.tgz beside report.json. Keep both files private and together. The [endurance preparation step](../soak/README.md) compares the checked-out Git tree and the archive SHA-256 with that report before assigning a fresh stack name. A trial does not publish a package.

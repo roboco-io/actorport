@@ -33,3 +33,15 @@ These observations belong to development worktrees. The scheduled endurance run 
 | [Managed payloads](payloads.md) | Local tests cover a competing writer, stale reviews, missing versions and guarded deletion. | Injected S3 responses and SQLite. Destructive cleanup has not been tested against live payload data. |
 
 Before release, validate a real pilot, independent key custody, migration, automation under failure and the full candidate endurance run. Reconcile actual cloud charges after billing data is available.
+
+## December 17 readiness review
+
+- [Cognito rehearsal](identity-rehearsal.md) exercised real access tokens, tenant separation, six denied requests and an isolated one-actor migration. The destination had no new business writes before rollback. The rehearsal stack and log groups were removed.
+- [Independent custody](custody.md) has local CDK policy and verification tests. Live evidence still comes from a single AWS account. A trusted independent operator must test grant revocation and verify an export in a second account.
+- [History pagination](history-limits.md) bounds individual worker replies by pinning the terminal version and checking every continuation. Local tests cover a history larger than 6 MiB. The CLI still accumulates entries in local memory.
+- The updated [dispatcher rehearsal](../ops/schedule/README.md) used a separate acknowledgement function in Seoul. Two distinct timer commands and one resubmission led to one cancelled timer, one delivered effect, zero pending pointers and a recipient value of 7. The observed delivery delay was 38,223 ms. No dedicated test resources remain for this run.
+- The [six-pillar review](well-architected.md) describes the earlier revision. Subsequent controls narrow delete permissions, add signer failure routing, bound reads and exercise blocked-route recovery. Live monitoring outages, independent custody, long-term cost reconciliation and a release-candidate endurance result still need evidence.
+
+The [support queue pilot](../ops/pilot/README.md) used the cached FLAN-T5-small model on the local CPU and a new FIFO queue, consumer Lambda and two isolated tables in Seoul. The client exited with code 37 after sending a synthetic damaged-order report. The replacement process reconciled the original claim with one durable consumer receipt. The restored history contained one model result and one review destination. Four transitions passed signature verification and replay without another model or queue callback. This was a synthetic integration run, with no production traffic, no external service-level objective and no classifier quality measurement.
+
+The next [endurance trial](../soak/README.md) records the candidate Git tree and packed archive digest separately from the first trial. Its completion is a release gate. Passing local tests or starting a schedule does not satisfy it.

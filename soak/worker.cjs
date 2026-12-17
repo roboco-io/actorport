@@ -1,5 +1,5 @@
-const { CloudStore } = require("../dist/aws");
-const { invoke, inspect, replay } = require("../dist");
+const { CloudStore } = require("@actorport-trial/aws.js");
+const { invoke, inspect, replay } = require("@actorport-trial/index.js");
 const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
 const db = new CloudStore();
