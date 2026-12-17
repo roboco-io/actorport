@@ -1,6 +1,6 @@
 # ActorPort
 
-[Runnable examples](https://actorport.roboco.io/#cases) · [Architecture](https://actorport.roboco.io/#architecture) · [Compare with Cloudflare Durable Objects](https://actorport.roboco.io/#compare) · [Verify a sample history](https://actorport.roboco.io/#how)
+[Runnable examples](https://actorport.roboco.io/#cases) · [Architecture diagrams](https://actorport.roboco.io/architecture/) · [Compare with Cloudflare Durable Objects](https://actorport.roboco.io/#compare) · [Verify a sample history](https://actorport.roboco.io/#how)
 
 **Stateful serverless actors with verifiable history.**
 
