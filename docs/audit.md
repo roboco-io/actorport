@@ -46,3 +46,5 @@ A command acknowledgement can precede the archive write. The five-minute Iterato
 Run `npm run build && node --test test/audit.test.cjs`. Tests use a real SQLite history, locally generated RSA signatures, injected AWS clients and CDK synthesis. Live stream delivery, AWS permissions, retention enforcement and backup recovery require separate deployment tests.
 
 See [KMS Sign](https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html) and [S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html).
+
+For a vault in a separate AWS account, bounded retries, failed-batch recovery and alarms, see [independent custody](custody.md).
