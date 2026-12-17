@@ -1,0 +1,39 @@
+[
+  {
+    "id": "add",
+    "reply": {
+      "kind": "proposal",
+      "state": 7,
+      "result": 7,
+      "plan": [
+        {"kind": "message", "target": ["tenant", "observer", "blue"], "operation": "total", "commandSchema": "event-1", "input": 7},
+        {"kind": "message", "target": ["tenant", "observer", "blue"], "operation": "change", "commandSchema": "event-1", "input": 3}
+      ]
+    }
+  },
+  {
+    "id": "overflow",
+    "replace": ["\"input\": 3", "\"input\": 9007199254740991"],
+    "reply": {"kind": "reject", "reason": "range"}
+  },
+  {
+    "id": "ambiguous",
+    "replace": ["\"input\": 3", "\"input\": 1, \"inpu\\u0074\": 3"],
+    "error": "duplicate"
+  },
+  {
+    "id": "edited snapshot",
+    "replace": ["\"state\": 4", "\"state\": 5"],
+    "error": "state_hash"
+  },
+  {
+    "id": "wrong operation",
+    "replace": ["\"add\"", "\"subtract\""],
+    "error": "policy"
+  },
+  {
+    "id": "wrong reducer",
+    "replace": ["\"reducerVersion\": \"v1\"", "\"reducerVersion\": \"v2\""],
+    "error": "selection"
+  }
+]

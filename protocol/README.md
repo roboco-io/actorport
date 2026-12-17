@@ -115,6 +115,15 @@ caller, revalidate the binding, deadline and policy, and commit state, receipt
 and outbox atomically with ownership checks. The existing Node command API
 does not yet dispatch to this worker.
 
+Run `node --test test/rust-worker.test.cjs` with Node 24, Python 3 and
+cached Cargo dependencies. Python and TypeScript each send the original
+event or a single raw text edit from [the cases](counter-worker.json) to
+the same Rust binary through `--local`. Each client checks the complete
+reply, including the request binding and ordered plan. Overflow must
+produce a bound rejection. Invalid assignments must fail without a reply.
+These are client checks. They do not execute Python or TypeScript reducers
+or test a deployed Lambda function.
+
 ## SQLite recovery tests
 
 Run `cargo test --offline --locked --manifest-path rust/Cargo.toml --test local`.
