@@ -43,3 +43,27 @@ fn original_preview_export() {
     history.as_array_mut().unwrap().pop();
     assert!(check(&history, "counter").is_err());
 }
+
+#[test]
+fn legacy_input_bounds() {
+    let limit = 16 * 1024 * 1024;
+    let mut padded = vec![b' '; limit + 1];
+    padded[0] = b'0';
+    for size in [limit - 1, limit] {
+        assert_eq!(canonical_bytes(&padded[..size]).unwrap(), "0");
+    }
+    assert!(canonical_bytes(&padded).is_err());
+
+    const MAX: i64 = 9_007_199_254_740_991;
+    for magnitude in MAX - 32..=MAX + 32 {
+        for number in [magnitude, -magnitude] {
+            let raw = format!(r#"{{"command":[{number}]}}"#);
+            let result = canonical_bytes(raw.as_bytes());
+            if magnitude <= MAX {
+                assert_eq!(result.unwrap(), raw);
+            } else {
+                assert!(result.is_err(), "{raw}");
+            }
+        }
+    }
+}

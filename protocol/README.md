@@ -45,3 +45,20 @@ fault's `error` code from [RFC 0001](RFC-0001.md).
 The corpus includes the original research inputs, underflow and boundary
 cases. These checks cover the draft integer profile only. They do not
 establish full JCS compliance or change legacy signed export verification.
+
+## Legacy verifier coverage and limits
+
+Both Rust signature profiles accept only the restricted integer syntax above.
+A legacy JavaScript export can contain a valid signature over a fraction,
+an exponent or an integer outside the safe range. Rust rejects those exports.
+Even a passing export cannot recover an earlier rounding collision or
+underflow to zero. Preserve the original export for a compatible verifier.
+These checks do not establish full JCS compliance.
+
+The Rust evidence tests probe both safe integer endpoints and the 16 MiB
+input limit. Run `node --test test/rust-archive.test.cjs` after the TypeScript
+build to compare generated RSA histories of 1, 2 and 5 entries. The test
+recomputes hashes and signatures for malformed chains. It retains the
+original signed head for edits to message order, destination, payload and
+timer deadline. Verification checks the integrity of the recorded plan.
+Only replay can compare that plan with the reducer's intended output.
