@@ -4,6 +4,11 @@ Run `npm run verify:pstack` from a development checkout to check the current wor
 
 Use Node.js 24, npm, uv with Python 3.12 available for interoperability checks, Python 3.9+, Bash, curl, Git, Java and TLC 2.19 on PATH as `tlc`. Provide the TLA+ 1.7.4 jar through `TLA2TOOLS` or install it at `~/.local/share/tlaplus/1.7.4/tla2tools.jar`. The gate discovers pstack in the Codex plugin cache. Set `PSTACK_SKILLS` to the absolute directory containing `statechart` and `show-me-your-work` to pin a different installation. Tested with pstack 0.15.51. The baseline archive and package dependencies require registry access.
 
+The Rust tests require a trusted SQLite 3.x shell at version 3.54.0 or
+later. See the [SQLite test setup](../protocol/README.md#sqlite-recovery-tests)
+and the [Rust prerequisites](#rust-migration-branch). Fetch locked crates
+before running standalone tests as described in the [contributor guide](../CONTRIBUTING.md#set-up-local-verification).
+
 ## Checks before push
 
 Run `npm run hooks:install` once per clone and after changes to

@@ -2,6 +2,14 @@
 
 Ralph Loop coordinates local engineering work in this repository. It is a maintainer tool. ActorPort applications run independently of Ralph Loop, Codex and pstack.
 
+## Before pushing
+
+Follow the [contributor setup](../CONTRIBUTING.md#set-up-local-verification)
+to install the Git hook. Ralph commits locally and may run fewer checks for
+documentation changes. After review, a normal push runs the [full suite](verification.md#checks-before-push)
+on each distinct outgoing tip, including the installed CLI and Lambda emulator
+journeys. A previous Ralph report does not skip this step.
+
 ## Local iteration controller
 
 Start on a clean, dedicated work/v1-* branch. Use a separate checkout for unrelated work. The controller uses the same English prompt in scripts/ralph-prompt.md each time. A local worker makes one incremental change. The controller runs the [pstack verification gate](verification.md) before committing allowed paths locally. Review commits before pushing. External verification and publication run separately. The controller stops on an unavailable worker, unexpected Git changes, a request for external evidence, three consecutive passes without a verified change, or its pass limit.

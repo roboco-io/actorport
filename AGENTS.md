@@ -20,6 +20,8 @@ Use the relevant installed pstack skill proactively when its entry conditions ho
 
 ## Verification
 
+Follow the [contributor setup](CONTRIBUTING.md#set-up-local-verification) before pushing. Keep the pre-push hook enabled and Docker running. The hook verifies the outgoing commits independently of Ralph. If a check fails, inspect the [push evidence](scripts/verification.md#checks-before-push), resolve the failure and retry.
+
 Run `npm run verify:pstack` for the [full local gate](scripts/verification.md). The Ralph controller runs it before a code commit. If the required pstack or TLC tools are missing, preserve the diff and report the missing dependency. Inspect the generated reports and resolve any stale or missing model coverage. A passing model does not prove deployed behavior.
 
 Use the project skill `verify-actor-commit` for commit protocol changes. Run `python3 spec/check.py` and review the [model bounds and charts](spec/README.md).
