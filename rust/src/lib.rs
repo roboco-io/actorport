@@ -128,6 +128,47 @@ pub fn verify(
     pem: &str,
     actor: &str,
 ) -> Result<String, &'static str> {
+    let (head, bytes) = checked_checkpoint(history, proof, actor)?;
+    let signature = Signature::from_slice(&bytes).map_err(|_| "invalid signature")?;
+    let key = VerifyingKey::from_public_key_pem(pem).map_err(|_| "invalid Ed25519 public key")?;
+    let signed = canonical(&head);
+    key.verify_strict(signed.as_bytes(), &signature)
+        .map_err(|_| "signature verification failed")?;
+    Ok(signed)
+}
+
+/// The trusted head must come from a source independent of the archive.
+pub fn verify_kms_rsa(
+    history: &[u8],
+    proof: &[u8],
+    pem: &str,
+    trusted_head: &[u8],
+) -> Result<String, &'static str> {
+    use spki::{der::DecodePem, ObjectIdentifier, SubjectPublicKeyInfoOwned};
+    const RSA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.1.1");
+    let expected = parse(trusted_head)?;
+    let (head, signature) = checked_checkpoint(history, proof, id(&expected["actor"])?)?;
+    if head != expected {
+        return Err("unexpected archive head");
+    }
+    let key = SubjectPublicKeyInfoOwned::from_pem(pem).map_err(|_| "invalid public key")?;
+    if key.algorithm.oid != RSA || !key.algorithm.parameters.is_some_and(|p| p.is_null()) {
+        return Err("expected RSA public key");
+    }
+    let der = key.subject_public_key.as_bytes().ok_or("invalid RSA key")?;
+    let signed = canonical(&head);
+    let message = format!("ActorPort/checkpoint/v1\n{signed}");
+    ring::signature::UnparsedPublicKey::new(&ring::signature::RSA_PKCS1_2048_8192_SHA256, der)
+        .verify(message.as_bytes(), &signature)
+        .map_err(|_| "archive signature verification failed")?;
+    Ok(signed)
+}
+
+fn checked_checkpoint(
+    history: &[u8],
+    proof: &[u8],
+    actor: &str,
+) -> Result<(Value, Vec<u8>), &'static str> {
     let entries = parse(history)?;
     let rows = entries
         .as_array()
@@ -168,10 +209,5 @@ pub fn verify(
     let bytes = STANDARD
         .decode(sig.as_str().ok_or("invalid signature")?)
         .map_err(|_| "invalid encoding")?;
-    let signature = Signature::from_slice(&bytes).map_err(|_| "invalid signature")?;
-    let key = VerifyingKey::from_public_key_pem(pem).map_err(|_| "invalid Ed25519 public key")?;
-    let signed = canonical(&head);
-    key.verify_strict(signed.as_bytes(), &signature)
-        .map_err(|_| "signature verification failed")?;
-    Ok(signed)
+    Ok((head, bytes))
 }

@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 base64 = "0.22"
+ring = "0.17.14"
+spki = { version = "0.8", features = ["pem"] }
 ed25519-dalek = {version="3",features=["pem"]}
 serde = "1"
 serde_json = "1"

@@ -22,8 +22,14 @@ fn run() -> Result<String, &'static str> {
             std::str::from_utf8(&read(key)?).map_err(|_| "invalid key")?,
             actor,
         ),
+        [mode, history, proof, key, head] if mode == "verify-kms-rsa" => actorport_verify::verify_kms_rsa(
+            &read(history)?,
+            &read(proof)?,
+            std::str::from_utf8(&read(key)?).map_err(|_| "invalid key")?,
+            &read(head)?,
+        ),
         _ => Err(
-            "usage: actorport-verify canonical FILE | verify ACTOR HISTORY CHECKPOINT PUBLIC_KEY",
+            "usage: actorport-verify canonical FILE | verify ACTOR HISTORY CHECKPOINT PUBLIC_KEY | verify-kms-rsa HISTORY PROOF PUBLIC_KEY TRUSTED_HEAD",
         ),
     }
 }

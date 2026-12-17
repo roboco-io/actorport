@@ -8,6 +8,25 @@ The initial Rust experiment accepts UTF-8 JSON in a restricted integer profile. 
 
 From the repository root, run `cargo test --locked --manifest-path rust/Cargo.toml`. To inspect a signed export, run `cargo run --locked --manifest-path rust/Cargo.toml -- verify ACTOR HISTORY CHECKPOINT PUBLIC_KEY`. The command prints the verified head and exits zero on success. It does not establish freshness, authenticate the original caller or execute a reducer.
 
+## Offline KMS RSA archive verification
+
+Run `cargo run --offline --locked --manifest-path rust/Cargo.toml -- verify-kms-rsa HISTORY PROOF PUBLIC_KEY TRUSTED_HEAD`.
+Use the history array and signed proof from the [archive profile](../src/audit.ts).
+Supply a trusted RSA public key in SPKI PEM format and a separate JSON object
+with exactly `actor`, `version` and `hash`. Obtain this latest head independently.
+Copying it from the proof defeats truncation detection.
+
+The prototype checks the same restricted history as `verify`. It requires
+the computed head, proof head and trusted head to match. It verifies the
+standard padded Base64 signature with RSA PKCS#1 v1.5 and SHA-256 over
+the UTF-8 bytes of `ActorPort/checkpoint/v1`, one LF byte and the canonical
+head. It accepts RSA keys from 2048 to 8192 bits with an rsaEncryption
+identifier and NULL parameters. Neither command tries another algorithm.
+
+With the TypeScript build available, run `node --test test/rust-archive.test.cjs`.
+Generated local keys exercise signature compatibility. The check cannot
+establish KMS provenance, retention or freshness of the supplied head.
+
 ## Draft integer-1 conformance
 
 Run `node --test test/rust-integer.test.cjs` from the repository root with
