@@ -99,10 +99,10 @@ The following modules are available from this branch. Build and pack this checko
 
 | Area | Start here |
 | --- | --- |
-| Independent evidence | [KMS signing, S3 retention and offline verification](docs/audit.md) |
-| Runtime | [Delivery and timers](docs/delivery.md) · [Versioned payloads](docs/payloads.md) |
+| Independent evidence | [KMS signing, S3 retention and offline verification](docs/audit.md) · [Archive trial](ops/archive/README.md) |
+| Runtime | [Delivery, timers and automatic polling](docs/delivery.md) · [Versioned payloads](docs/payloads.md) |
 | Developer experience | [Read-only Inspector and version comparison](docs/inspector.md) |
-| Agents | [Session recovery, tool playback and Python client](docs/agents.md) |
+| Agents | [Session recovery, tool playback and Python client](docs/agents.md) · [Local AI pilot](docs/pilot.md) |
 | Operations | [Cloud recovery drill and cost estimation](ops/README.md) |
 
 ## Development branch operations

@@ -69,7 +69,7 @@ Worker errors, throttles and command failures alarm on at least one event in two
 
 ## Remaining operational work
 
-The following controls are targets for the pilot. The [Seoul rehearsal](../ops/README.md) observed an integrity alarm delivered through SNS to a test queue and verified a restored table. Live KMS signing, immutable retention, continuous backlog monitoring and production recovery objectives remain unverified.
+The following controls are targets for the pilot. The [Seoul rehearsal](../ops/README.md) observed an integrity alarm delivered through SNS to a test queue and verified a restored table. A [single-day archive trial](../ops/archive/README.md) verified KMS signing and S3 compliance retention on one synthetic checkpoint. Cross-account custody, continuous backlog monitoring and production recovery objectives remain unverified.
 
 ## First investigation
 
