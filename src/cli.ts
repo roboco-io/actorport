@@ -13,7 +13,7 @@ import {
   checkpoint,
   replay,
 } from "./index";
-import { execute } from "./service";
+import { execute, fetchHistory } from "./service";
 const read = (path: string) => readFileSync(path, "utf8");
 const json = (path: string) => JSON.parse(read(path));
 const print = (data: unknown) => console.log(JSON.stringify(data, null, 2));
@@ -155,14 +155,20 @@ async function main() {
     const { LambdaClient, InvokeCommand } = require("@aws-sdk/client-lambda");
     const { stack, region } = json(".actorport/stack.json");
     const fn = json(".actorport/outputs.json")[stack].Worker;
-    const response = await new LambdaClient({ region }).send(
-      new InvokeCommand({
-        FunctionName: fn,
-        Payload: Buffer.from(JSON.stringify(input)),
-      }),
-    );
-    result = JSON.parse(Buffer.from(response.Payload).toString());
-    if (response.FunctionError) throw Error(result.errorMessage);
+    const client = new LambdaClient({ region });
+    const send = async (page?: unknown) => {
+      const response = await client.send(
+        new InvokeCommand({
+          FunctionName: fn,
+          Payload: Buffer.from(JSON.stringify({ ...input, page })),
+        }),
+      );
+      const body = JSON.parse(Buffer.from(response.Payload).toString());
+      if (response.FunctionError) throw Error(body.errorMessage);
+      return body;
+    };
+    result =
+      request.op === "history" ? await fetchHistory(actor, send) : await send();
   } else {
     const db = new (require("./local").LocalStore)(
       resolve(".actorport/history.sqlite"),
