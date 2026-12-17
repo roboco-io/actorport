@@ -21,6 +21,19 @@ npm run hooks:install
 npm test
 ```
 
+### Compare the counter engines
+
+Run `node protocol/demo.cjs all` from the repository root. The development
+CLI builds the example workers from source, supplies the fixed assignment
+to each engine and checks every reply against the same expected result.
+The output lists all six engines with state 7 and the ordered messages
+`total` and `change`. Use `rust`, `typescript`, `python`, `go`, `java` or
+`wasm` in place of `all` to exercise one engine. Go must support
+`GOOS=wasip1 GOARCH=wasm`. The Java and WASI examples use Node.js bridges.
+The command uses a synthetic fixture and does not contact AWS.
+
+### Before pushing
+
 Install the hook once per clone and again when `scripts/pre-push.py` changes.
 Linked worktrees share the hook. If installation stops because another hook
 or a custom hooks directory exists, preserve that setup and integrate the

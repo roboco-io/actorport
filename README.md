@@ -100,6 +100,8 @@ The [transition plan](docs/rust-migration.md) starts with the [portable evidence
 The [DynamoDB trial](protocol/rollout/README.md) compares the Rust counter
 with the released Node.js path and records the synthetic canary and rollback.
 The [protocol examples](protocol/README.md) exercise local reducer bindings.
+After [development setup](CONTRIBUTING.md#set-up-local-verification), run
+`node protocol/demo.cjs all` to compare all six counter engines offline.
 
 ## Release validation
 
