@@ -1,0 +1,20 @@
+[package]
+name = "actorport-dynamo-trial"
+version = "0.1.0-dev.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+actorport-verify = { path = ".." }
+aws-config = {version="1",default-features=false,features=["default-https-client","rt-tokio"]}
+aws-sdk-dynamodb = "1"
+lambda_runtime = {version="1.5.1",default-features=false}
+tokio = {version="1",features=["macros","rt"]}
+serde_json = "1"
+sha2 = "0.10"
+time = {version="0.3",features=["formatting","macros"]}
+
+[profile.release]
+opt-level=1
+strip=true

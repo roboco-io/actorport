@@ -182,3 +182,9 @@ returning a receipt. A fresh process uses only the database path to discover
 actors and recover ordered plans from one read snapshot. A subsequent retry
 returns the winning receipt and leaves the plans unchanged. The fixture
 treats every plan as pending. It does not send messages or track delivery.
+
+## DynamoDB trial
+
+The [isolated migration rehearsal](rollout/README.md) covers the Rust storage
+adapter, comparison against the published counter path, writer fencing and a
+logical restore. Production cutover remains a separate decision.
