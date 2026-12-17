@@ -13,6 +13,7 @@ export interface ArchiveConfig {
   bucket: string;
   keyArn: string;
   retentionDays: number;
+  owner?: string;
 }
 const algorithm = "RSASSA_PKCS1_V1_5_SHA_256";
 const message = (head: Head) =>
@@ -67,6 +68,8 @@ export async function archiveEntry(
     config.retentionDays > 36500
   )
     throw Error("Invalid retention");
+  if (config.owner !== undefined && !/^\d{12}$/.test(config.owner))
+    throw Error("Invalid archive owner");
   const head = { actor, version, hash };
   const signed = await kms.send(
     new SignCommand({
@@ -89,6 +92,7 @@ export async function archiveEntry(
   const body = canonical(proof);
   const target = {
     Bucket: config.bucket,
+    ...(config.owner ? { ExpectedBucketOwner: config.owner } : {}),
     Key:
       "checkpoints/" +
       digest(actor) +
@@ -105,10 +109,14 @@ export async function archiveEntry(
         ContentType: "application/json",
         IfNoneMatch: "*",
         ChecksumSHA256: createHash("sha256").update(body).digest("base64"),
-        ObjectLockMode: "COMPLIANCE",
-        ObjectLockRetainUntilDate: new Date(
-          Date.now() + config.retentionDays * 86400000,
-        ),
+        ...(config.owner
+          ? {}
+          : {
+              ObjectLockMode: "COMPLIANCE" as const,
+              ObjectLockRetainUntilDate: new Date(
+                Date.now() + config.retentionDays * 86400000,
+              ),
+            }),
       }),
     );
     if (!result.VersionId || result.VersionId === "null")
@@ -130,7 +138,13 @@ export async function archiveEntry(
     saved !== body ||
     stored.ObjectLockMode !== "COMPLIANCE" ||
     !stored.ObjectLockRetainUntilDate ||
-    !(stored.ObjectLockRetainUntilDate.getTime() > Date.now())
+    !(stored.ObjectLockRetainUntilDate.getTime() > Date.now()) ||
+    (config.owner &&
+      !(
+        stored.LastModified &&
+        stored.ObjectLockRetainUntilDate.getTime() >=
+          stored.LastModified.getTime() + config.retentionDays * 86400000 - 1000
+      ))
   )
     throw Error("Archive conflict or missing retention");
   return {
@@ -180,10 +194,53 @@ export async function handler(event: { Records: StreamRecord[] }) {
     event.Records,
     {
       keyArn: process.env.SIGNING_KEY!,
+      owner: process.env.ARCHIVE_OWNER,
       bucket: process.env.ARCHIVE_BUCKET!,
       retentionDays: Number(process.env.RETENTION_DAYS),
     },
     kms,
     s3,
+  );
+}
+
+export async function verifyPinnedCheckpoint(
+  entries: Entry[],
+  pin: { bucket: string; owner: string; versionId: string },
+  trustedPublicKeyPem: string,
+  expectedHead: Head,
+  s3: Pick<S3Client, "send">,
+) {
+  const { bucket, owner, versionId } = pin;
+  if (!/^\d{12}$/.test(owner) || !versionId || versionId === "null" || !bucket)
+    throw Error("Invalid checkpoint pin");
+  const key =
+    "checkpoints/" +
+    digest(expectedHead.actor) +
+    "/" +
+    String(expectedHead.version).padStart(16, "0") +
+    ".json";
+  const result = await s3.send(
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ExpectedBucketOwner: owner,
+      VersionId: versionId,
+    }),
+  );
+  if (
+    result.VersionId !== versionId ||
+    result.ObjectLockMode !== "COMPLIANCE" ||
+    !(Number(result.ObjectLockRetainUntilDate) > Date.now())
+  )
+    throw Error("Checkpoint version or retention mismatch");
+  const body = await result.Body?.transformToString();
+  if (!body) throw Error("Missing archived proof");
+  const proof = JSON.parse(body);
+  if (canonical(proof) !== body) throw Error("Noncanonical proof");
+  return verifyArchivedHistory(
+    entries,
+    proof,
+    trustedPublicKeyPem,
+    expectedHead,
   );
 }
