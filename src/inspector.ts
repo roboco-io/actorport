@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { attempts, history, validateId, type Store } from "./index";
+import {
+  attempts,
+  history,
+  validateId,
+  verifyHistory,
+  type Store,
+} from "./index";
 
 // Runs entirely in the exported document. Keep all dependencies local.
 function render() {
@@ -113,6 +119,7 @@ function render() {
 export async function inspectLocal(
   path: string,
   actor: string,
+  trusted?: { proof: Parameters<typeof verifyHistory>[1]; key: string },
 ): Promise<string> {
   validateId(actor);
   const db = new DatabaseSync(path, { readOnly: true });
@@ -136,7 +143,9 @@ export async function inspectLocal(
         });
       },
     };
-    const entries = (await history(source, actor)).map(
+    const original = await history(source, actor);
+    if (trusted) verifyHistory(original, trusted.proof, trusted.key);
+    const entries = original.map(
       ({ id, attempt, version, state, time, hash }) => ({
         id,
         attempt,
@@ -185,7 +194,7 @@ details{margin-top:16px}summary{cursor:pointer}div,pre{overflow:auto;max-height:
 <section><strong>Sensitive export</strong>
 <p>This file contains unencrypted states and identifiers. Masking only hides them on screen. Keep it private.</p>
 <label><input type="checkbox" autocomplete="off" id="reveal"> Reveal values and identifiers</label>
-<p>${entries.length ? "The stored history passed structural and hash-chain checks." : "No committed history."} No independent checkpoint was verified. Attempts are unsigned.</p></section>
+<p>${entries.length ? "The stored history passed structural and hash-chain checks." : "No committed history."} ${trusted ? "The history matches the supplied signed checkpoint. Confirm that the key and checkpoint are current and trusted." : "No independent checkpoint was verified."} Attempts are unsigned.</p></section>
 <section><h2>Compare versions</h2>
 <label>From <select id="from"></select></label><label>To <select id="to"></select></label>
 <p role="status" id="changes">${entries.length ? "" : "No versions available."}</p>

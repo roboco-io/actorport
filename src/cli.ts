@@ -36,17 +36,31 @@ async function main() {
   const [op, actor, arg, extra] = args;
   if (!op || op === "--help")
     return console.log(
-      "actorport init DIR | dev | inspect ACTOR | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
+      "actorport init DIR | dev | inspect [ACTOR [CHECKPOINT PUBLIC_KEY]] | [--aws] call ACTOR ID JSON | [--aws] history ACTOR | [--aws] attempts ACTOR | [--aws] replay ACTOR [VERSION] | keygen PREFIX | sign HISTORY PRIVATE_KEY | verify HISTORY CHECKPOINT PUBLIC_KEY [ATTEMPTS] | check-source ACTOR HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS [TRUSTED_CHECKPOINT] | reconcile HISTORY CHECKPOINT PUBLIC_KEY ATTEMPTS | verify-continuity HISTORY CHECKPOINT PUBLIC_KEY TRUSTED_CHECKPOINT [ATTEMPTS] | deploy [MiB] | destroy --confirm STACK",
     );
   if (op === "--version")
     return console.log(require("../package.json").version);
   if (op === "init") return require("./create").create(actor);
   if (op === "inspect") {
-    if (aws || !actor || args.length !== 2)
-      throw Error("Use actorport inspect ACTOR with a local database");
+    if (aws || ![1, 2, 4].includes(args.length))
+      throw Error(
+        "Use actorport inspect [ACTOR [CHECKPOINT PUBLIC_KEY]] with a local database",
+      );
+    if (!actor) {
+      const { serveInspector } = require("./console");
+      const { url } = await serveInspector(
+        resolve(".actorport/history.sqlite"),
+      );
+      console.log(url);
+      return;
+    }
     const { inspectLocal } = require("./inspector");
     process.stdout.write(
-      await inspectLocal(resolve(".actorport/history.sqlite"), actor),
+      await inspectLocal(
+        resolve(".actorport/history.sqlite"),
+        actor,
+        arg ? { proof: json(arg), key: read(extra) } : undefined,
+      ),
     );
     return;
   }
