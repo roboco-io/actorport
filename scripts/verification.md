@@ -26,6 +26,13 @@ The hook never pushes on its own. Inspect reports under
 Use `python3 scripts/test-pre-push.py` to rehearse blocking and successful
 pushes against a disposable local remote.
 
+The [DynamoDB rehearsal](../protocol/rollout/README.md) adds a locked Rust
+crate with a separate advisory check. The full suite runs that Lambda binary
+against a pinned DynamoDB Local container and a loopback Runtime API.
+It uses synthetic credentials and checks lost acknowledgements, duplicate
+receipts, conflicts, stale writers and shadow replay. The live trial requires
+a separate operator decision. Update installed hooks with `npm run hooks:install`.
+
 The full suite needs a local Docker daemon with access to the temporary
 directory, curl and registry access. It builds the Linux worker with a
 pinned Rust Alpine image, then runs it in the Lambda AL2023 emulator on
@@ -63,4 +70,4 @@ A full run preserves the packed npm archive as candidate.tgz beside report.json.
 
 ## Rust migration branch
 
-Full runs on this branch also require stable Rust (1.88 or newer), cargo-audit, rustfmt and Clippy. They check the advisory database and the locked crate, build the independent CLI and compare the raw profile and signed exports via scripts/rust-interop.py. See the [Rust track](rust-loop.md) for the opt-in worker queue. The normal npm package does not include the prototype.
+Full runs on this branch also require stable Rust (use the current stable release for the separate AWS SDK crate), cargo-audit, rustfmt and Clippy. They check the advisory database and the locked crate, build the independent CLI and compare the raw profile and signed exports via scripts/rust-interop.py. See the [Rust track](rust-loop.md) for the opt-in worker queue. The normal npm package does not include the prototype.

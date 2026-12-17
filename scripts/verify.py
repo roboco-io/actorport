@@ -153,6 +153,13 @@ def run_gate(source, evidence, tree, paths, full, index):
             check("rust-lambda", python, "scripts/rust-lambda.py",
                   "rust/target/debug/actorport-counter", "protocol/counter-event.json")
             check("lambda-e2e", python, "scripts/lambda-e2e.py", timeout=900)
+            trial = ["--manifest-path", "rust/aws/Cargo.toml"]
+            check("dynamo-audit", "cargo", "audit", "--file", "rust/aws/Cargo.lock")
+            check("dynamo-build", "cargo", "build", *trial, "--locked",
+                  extra={"CARGO_TARGET_DIR": str(source / "rust/target/aws")},
+                  timeout=600)
+            check("dynamo-e2e", "node", "protocol/rollout/local.cjs",
+                  source / "rust/target/aws/debug/actorport-dynamo-trial", timeout=360)
             for model in ("ActorCommit", "Concurrent", "Delivery"):
                 folder = evidence / model
                 check(

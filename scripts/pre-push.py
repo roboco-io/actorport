@@ -51,6 +51,8 @@ def verify(commit):
                 required.update({"rust-audit", "rust-format", "rust-clippy", "rust-tests", "rust-interop"})
             if (repo / "rust/src/worker.rs").exists():
                 required.update({"rust-lambda", "lambda-e2e", "push-controls"})
+            if (repo / "rust/aws/Cargo.toml").exists():
+                required.update({"dynamo-audit", "dynamo-build", "dynamo-e2e"})
             if (data["base"] != commit or data["tree"] != tree or not data["full"]
                     or data["result"] != "passed" or required - passed):
                 sys.exit(f"Missing or mismatched full verification for {commit}. Missing {required - passed}")
