@@ -160,7 +160,7 @@ for (const engine of ["go", "java", "wasm"])
     }
   });
 
-function invoke(engine, input, cwd = root) {
+function invoke(engine, input, cwd = root, program = interpreter(engine)) {
   return spawnSync(executable, ["--local"], {
     cwd,
     input,
@@ -172,7 +172,7 @@ function invoke(engine, input, cwd = root) {
       ...javaEnv,
       ACTORPORT_WASM: wasmReducer,
       ACTORPORT_COUNTER_ENGINE: engine,
-      ACTORPORT_INTERPRETER: interpreter(engine),
+      ACTORPORT_INTERPRETER: program,
     },
   });
 }
@@ -276,6 +276,53 @@ test("all subprocesses match Rust at both integer-1 boundaries", () => {
   }
 });
 
+function faultProxy(t, engine, fault) {
+  const dir = mkdtempSync(resolve(tmpdir(), "actorport-fault-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const proxy = resolve(dir, "proxy.py");
+  writeFileSync(
+    proxy,
+    "#!" +
+      python +
+      "\n" +
+      readFileSync(resolve(root, "protocol/reply_fault.py"), "utf8"),
+    { mode: 0o700 },
+  );
+  writeFileSync(
+    resolve(dir, "proxy.json"),
+    JSON.stringify([interpreter(engine), fault]),
+  );
+  return proxy;
+}
+
+for (const engine of engines) {
+  test(
+    engine + " replies fail closed after supersession or corruption",
+    (t) => {
+      for (const [fault, error] of [
+        ["previous", "stale_reply"],
+        ["truncate", "frame"],
+        ["repeat", "trailing"],
+        ["duplicate", "duplicate"],
+        ["reverse", "policy"],
+        ["reject", "policy"],
+      ]) {
+        const binding = { ...event.binding, executionId: "e2" };
+        const input = JSON.stringify({ ...event, binding });
+        const result = invoke(
+          engine,
+          input,
+          root,
+          faultProxy(t, engine, fault),
+        );
+        assert.equal(result.status, 1, fault + ": " + result.error);
+        assert.equal(result.stdout, "", fault);
+        assert.equal(result.stderr.trim(), 'Error: "' + error + '"', fault);
+      }
+    },
+  );
+}
+
 test("a broken child cannot return a usable proposal", (t) => {
   const cwd = mkdtempSync(resolve(tmpdir(), "actorport-worker-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -342,65 +389,62 @@ test("all subprocesses handle warm Lambda Runtime API invocations", () => {
   }
 });
 
-test(
-  "Lambda deadline stops a stalled reducer before a reply",
-  { timeout: 10000 },
-  async (t) => {
-    const cwd = mkdtempSync(resolve(tmpdir(), "actorport-stall-"));
-    t.after(() => rmSync(cwd, { recursive: true, force: true }));
-    mkdirSync(resolve(cwd, "protocol"));
-    writeFileSync(
-      resolve(cwd, "protocol/counter_process.py"),
-      "import time\ntime.sleep(60)\n",
-    );
-    const server = require("node:http").createServer();
-    t.after(() => {
-      server.close();
-      server.closeAllConnections();
-    });
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const result = new Promise((resolve, reject) => {
-      server.on("request", (req, res) => {
-        if (req.method === "GET") {
-          res.writeHead(200, {
-            "Lambda-Runtime-Aws-Request-Id": "one",
-            "Lambda-Runtime-Deadline-Ms": String(Date.now() + 500),
-            "Lambda-Runtime-Invoked-Function-Arn": "test",
-          });
-          res.end(JSON.stringify(event));
-        } else {
-          let body = "";
-          req.on("data", (chunk) => (body += chunk));
-          req.on("end", () => {
-            res.writeHead(202);
-            res.end();
-            resolve([req.url, body]);
-          });
-        }
+for (const engine of engines)
+  test(
+    "Lambda deadline stops a delayed " + engine + " reply",
+    { timeout: 10000 },
+    async (t) => {
+      const proxy = faultProxy(t, engine, "delay");
+      const server = require("node:http").createServer();
+      t.after(() => {
+        server.close();
+        server.closeAllConnections();
       });
-      const child = require("node:child_process").spawn(executable, [], {
-        cwd,
-        stdio: "ignore",
-        env: {
-          ...process.env,
-          ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
-          ACTORPORT_COUNTER_ENGINE: "python",
-          ACTORPORT_INTERPRETER: python,
-          AWS_LAMBDA_RUNTIME_API: "127.0.0.1:" + server.address().port,
-          AWS_LAMBDA_FUNCTION_NAME: "counter",
-          AWS_LAMBDA_FUNCTION_VERSION: "1",
-          AWS_LAMBDA_FUNCTION_MEMORY_SIZE: "128",
-        },
+      await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const result = new Promise((resolve, reject) => {
+        server.on("request", (req, res) => {
+          if (req.method === "GET") {
+            res.writeHead(200, {
+              "Lambda-Runtime-Aws-Request-Id": "one",
+              "Lambda-Runtime-Deadline-Ms": String(Date.now() + 1500),
+              "Lambda-Runtime-Invoked-Function-Arn": "test",
+            });
+            res.end(JSON.stringify(event));
+          } else {
+            let body = "";
+            req.on("data", (chunk) => (body += chunk));
+            req.on("end", () => {
+              res.writeHead(202);
+              res.end();
+              resolve([req.url, body]);
+            });
+          }
+        });
+        const child = require("node:child_process").spawn(executable, [], {
+          cwd: root,
+          stdio: "ignore",
+          env: {
+            ...process.env,
+            ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
+            ...javaEnv,
+            ACTORPORT_WASM: wasmReducer,
+            ACTORPORT_COUNTER_ENGINE: engine,
+            ACTORPORT_INTERPRETER: proxy,
+            AWS_LAMBDA_RUNTIME_API: "127.0.0.1:" + server.address().port,
+            AWS_LAMBDA_FUNCTION_NAME: "counter",
+            AWS_LAMBDA_FUNCTION_VERSION: "1",
+            AWS_LAMBDA_FUNCTION_MEMORY_SIZE: "128",
+          },
+        });
+        t.after(() => child.kill());
+        child.once("error", reject);
+        child.once("exit", () => reject(new Error("worker exited")));
       });
-      t.after(() => child.kill());
-      child.once("error", reject);
-      child.once("exit", () => reject(new Error("worker exited")));
-    });
-    const [path, body] = await result;
-    assert.equal(path, "/2018-06-01/runtime/invocation/one/error");
-    assert.equal(JSON.parse(body).errorMessage, "expired");
-  },
-);
+      const [path, body] = await result;
+      assert.equal(path, "/2018-06-01/runtime/invocation/one/error");
+      assert.equal(JSON.parse(body).errorMessage, "expired");
+    },
+  );
 
 test("Java requires exactly two signed integer-1 operands", () => {
   const invalid = Buffer.alloc(16);
