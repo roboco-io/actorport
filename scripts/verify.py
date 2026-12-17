@@ -119,6 +119,7 @@ def run_gate(source, evidence, tree, paths, full, index):
                 "-v",
             )
             cargo = ["--manifest-path", "rust/Cargo.toml"]
+            check("rust-audit", "cargo", "audit", "--file", "rust/Cargo.lock")
             check("rust-format", "cargo", "fmt", *cargo, "--all", "--", "--check")
             check(
                 "rust-clippy",

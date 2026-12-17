@@ -1,6 +1,6 @@
 # Actor Protocol working area
 
-[Research and observed behavior](../research/protocol/README.md) · [Migration stages](../docs/rust-migration.md)
+[RFC 0001](RFC-0001.md) · [Research and observed behavior](../research/protocol/README.md) · [Migration stages](../docs/rust-migration.md)
 
 This is a development proposal. The original signed [counter export](preview.json) comes from the public ActorPort [preview demo](https://github.com/roboco-io/actorport/blob/9db2843/docs/sample.json). Its embedded public key supports a regression test only. Real verification needs an independent trusted key, expected actor ID and latest checkpoint.
 

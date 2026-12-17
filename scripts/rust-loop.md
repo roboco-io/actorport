@@ -1,6 +1,6 @@
 # Rust development loop
 
-Run on a clean dedicated work/v1-* branch with Rust stable, rustfmt and Clippy plus the [verification prerequisites](verification.md). This is an opt-in Codex task. The general Ralph task keeps its own prompt. Neither belongs in the runtime.
+Run on a clean dedicated work/v1-* branch with Rust stable, cargo-audit, rustfmt and Clippy plus the [verification prerequisites](verification.md). This is an opt-in Codex task. The general Ralph task keeps its own prompt. Neither belongs in the runtime.
 
 ```sh
 npm ci
@@ -8,6 +8,8 @@ npm run build
 cargo fetch --locked --manifest-path rust/Cargo.toml
 python3 scripts/ralph.py --track rust --passes 12 codex exec --sandbox workspace-write --ephemeral
 ```
+
+Ensure the controller can run java, tlc and cargo from its own PATH. On macOS a background session can resolve the system Java stub instead of the installed JDK. Set JAVA_HOME to the installed JDK and prepend its bin folder to PATH.
 
 The controller passes the same [queue](rust-prompt.md) to each worker and validates an isolated copy before committing. Use `npm run verify:pstack` for a full manual run. Cargo checks require a lockfile. Set PSTACK_SKILLS or TLA2TOOLS as described in the verification guide when discovery is unavailable.
 

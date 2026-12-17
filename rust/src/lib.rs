@@ -1,11 +1,11 @@
 //! Strict, integer-only evidence profile. No actor code is loaded.
 use base64::{engine::general_purpose::STANDARD, Engine};
-use chrono::NaiveDateTime;
 use ed25519_dalek::{pkcs8::DecodePublicKey, Signature, VerifyingKey};
 use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::HashSet, fmt};
+use time::{macros::format_description, PrimitiveDateTime};
 
 const SAFE: u64 = (1 << 53) - 1;
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -115,10 +115,9 @@ fn id(v: &Value) -> Result<&str, &'static str> {
         .ok_or("invalid identifier")
 }
 fn valid_time(s: &str) -> bool {
-    const F: &str = "%Y-%m-%dT%H:%M:%S%.3fZ";
-    s.len() == 24
-        && s.get(17..19) != Some("60")
-        && NaiveDateTime::parse_from_str(s, F).is_ok_and(|t| t.format(F).to_string() == s)
+    let format =
+        format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z");
+    s.len() == 24 && PrimitiveDateTime::parse(s, format).is_ok()
 }
 /// The caller supplies a trusted actor ID, public key and latest checkpoint.
 pub fn verify(

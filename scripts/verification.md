@@ -33,4 +33,4 @@ A full run preserves the packed npm archive as candidate.tgz beside report.json.
 
 ## Rust migration branch
 
-Full runs on this branch also require stable Rust with rustfmt and Clippy. They check the locked crate, build the independent CLI and compare the raw profile and signed exports via scripts/rust-interop.py. See the [Rust track](rust-loop.md) for the opt-in worker queue. The normal npm package does not include the prototype.
+Full runs on this branch also require stable Rust (1.88 or newer), cargo-audit, rustfmt and Clippy. They check the advisory database and the locked crate, build the independent CLI and compare the raw profile and signed exports via scripts/rust-interop.py. See the [Rust track](rust-loop.md) for the opt-in worker queue. The normal npm package does not include the prototype.
