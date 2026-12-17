@@ -188,3 +188,51 @@ treats every plan as pending. It does not send messages or track delivery.
 The [isolated migration rehearsal](rollout/README.md) covers the Rust storage
 adapter, comparison against the published counter path, writer fencing and a
 logical restore. Production cutover remains a separate decision.
+
+## Local Go counter
+
+Build the Rust worker as above. From the repository root, run the Go
+conformance driver against Rust before building the Go reducer.
+
+```sh
+export ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64})
+export GOTOOLCHAIN=local GOPROXY=off GOCACHE="$PWD/rust/target/go-cache"
+worker="$PWD/rust/target/debug/actorport-counter"
+ACTORPORT_COUNTER_ENGINE=rust go run protocol/go/check/main.go "$worker"
+go build -o rust/target/go-counter protocol/go/main.go
+ACTORPORT_COUNTER_ENGINE=go ACTORPORT_INTERPRETER="$PWD/rust/target/go-counter" \
+  "$worker" --local < protocol/counter-event.json
+```
+
+The unpublished example uses only the Go standard library. The interpreter
+setting points directly to the compiled executable. Rust admits integer-1
+counter assignments and checks the returned binding and ordered messages.
+Go handles one bounded frame per process. Its JSON decoder assumes prior
+admission. Do not use it to validate raw assignments. The worker tests
+require Go and build both programs locally.
+
+## Local Java 21 counter
+
+Build the Rust worker as above. From the repository root with Node 24 and
+JDK 21, run the driver before compiling the example.
+
+```sh
+export ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64})
+worker="$PWD/rust/target/debug/actorport-counter"
+node protocol/java/check.cjs "$worker"
+export ACTORPORT_CLASSES="$PWD/rust/target/java-counter"
+export ACTORPORT_JAVA="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p')/bin/java"
+javac --release 21 -d "$ACTORPORT_CLASSES" protocol/java/Counter.java
+ACTORPORT_COUNTER_ENGINE=java ACTORPORT_INTERPRETER="$(node -p process.execPath)" \
+  "$worker" --local < protocol/counter-event.json
+```
+
+The driver uses Node to expand the fixed fixtures. Java runs Rust and checks
+exit status and exact output bytes. The unpublished binding shares the
+TypeScript frame reader. After Rust admission, Node sends Java two signed
+big-endian 64-bit integers (state and delta). Java accepts only integer-1
+operands. It emits null for overflow or ordered total and change pairs.
+Node restores the binding and observer target. Rust checks the full reply.
+Java has no general JSON input parser. The bridge limits the JVM call to
+three seconds and 1024 output bytes. Run `node --test test/rust-worker.test.cjs`
+for the mandatory local checks.
