@@ -1,4 +1,5 @@
 //! Strict, integer-only evidence profile. No actor code is loaded.
+pub mod counter;
 pub mod execution;
 pub mod portable;
 use base64::{engine::general_purpose::STANDARD, Engine};

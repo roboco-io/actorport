@@ -62,3 +62,19 @@ recomputes hashes and signatures for malformed chains. It retains the
 original signed head for edits to message order, destination, payload and
 timer deadline. Verification checks the integrity of the recorded plan.
 Only replay can compare that plan with the reducer's intended output.
+
+## Local counter reference model
+
+Run `node --test test/rust-counter.test.cjs` after the TypeScript build.
+Rust and the TypeScript SQLite host each check [two histories](counter.json).
+Each history starts at zero. Each row contains command ID, caller, integer
+delta and expected outcome. A commit or duplicate also specifies the
+original version, total and ordered pairs of destination and payload.
+
+The unpublished Rust model fixes the operation and schema to integer addition.
+It assumes trusted actor and caller identities and fresh attempt IDs. One
+in-memory entry records the successful attempt, result and two messages.
+A retry returns that entry without appending messages. The model checks
+the actor, base version and exact counter value before appending a new entry.
+Dropping a proposal simulates interruption before commit. This test does
+not exercise process loss, durable transactions, worker fencing or delivery.
