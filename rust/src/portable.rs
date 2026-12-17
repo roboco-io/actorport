@@ -5,6 +5,14 @@ use serde_json::Value;
 type Checked<T> = Result<T, &'static str>;
 
 pub fn preimage(bytes: &[u8]) -> Checked<String> {
+    let output = canonical(&decode(bytes)?);
+    if output.len() > MAX_BYTES {
+        return Err("size");
+    }
+    Ok(output)
+}
+
+pub(crate) fn decode(bytes: &[u8]) -> Checked<Value> {
     if bytes.len() > MAX_BYTES {
         return Err("size");
     }
@@ -13,11 +21,7 @@ pub fn preimage(bytes: &[u8]) -> Checked<String> {
     if input.peek().is_some() {
         return Err("syntax");
     }
-    let output = canonical(&value);
-    if output.len() > MAX_BYTES {
-        return Err("size");
-    }
-    Ok(output)
+    Ok(value)
 }
 
 struct Input<'a>(&'a str);
