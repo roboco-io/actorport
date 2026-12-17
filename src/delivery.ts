@@ -122,3 +122,55 @@ export async function drain(
   }
   return delivered;
 }
+
+// Runs in the separate, trusted cleanup function. Never accept a record key alone.
+export async function acknowledge(
+  db: Store,
+  senders: readonly string[],
+  sender: string,
+  k: string,
+) {
+  const match =
+    typeof k === "string" && /^o([0-9]{16}):v([0-9]{16}):([0-9]{2})$/.exec(k);
+  if (!match || !senders.includes(sender) || !db.dismiss)
+    throw Error("Invalid acknowledgement");
+  const { id, key, message, decision } = await source(
+    db,
+    sender,
+    Number(match[2]),
+    Number(match[3]),
+  );
+  if (k !== key) throw Error("Unexpected pointer");
+  const outcome = await db.get(sender, decision);
+  if (outcome === "deliver") {
+    const actor = destination(sender, message.to);
+    const receipt = await db.get(actor, "c" + id);
+    const caller = "sender:" + digest(sender);
+    if (
+      !receipt ||
+      !Number.isSafeInteger(receipt.version) ||
+      receipt.version < 1 ||
+      receipt.requestHash !==
+        digest({ actor, id, command: message.command, caller })
+    )
+      throw Error("Missing delivery receipt");
+    const entry = await db.get(
+      actor,
+      "v" + String(receipt.version).padStart(16, "0"),
+    );
+    if (!entry) throw Error("Missing destination version");
+    const { hash, ...fields } = entry;
+    if (
+      hash !== receipt.hash ||
+      hash !== digest(fields) ||
+      fields.actor !== actor ||
+      fields.version !== receipt.version ||
+      fields.id !== id ||
+      fields.caller !== caller ||
+      digest(fields.command) !== digest(message.command)
+    )
+      throw Error("Invalid delivery evidence");
+  } else if (outcome !== "cancel" || !message.dueAt)
+    throw Error("Missing delivery decision");
+  await db.dismiss(sender, k);
+}

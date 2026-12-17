@@ -80,7 +80,7 @@ test("synthesizes a bounded independent dispatcher and keeps deletes off the ing
   assert.equal(writers.length, 1);
   assert.equal(
     writers[0].Properties.Roles[0].Ref,
-    stack.getLogicalId(driver.worker.role.node.defaultChild),
+    stack.getLogicalId(driver.acknowledger.role.node.defaultChild),
   );
 });
 test("public commands cannot claim the driver's delivery namespace", async () => {
@@ -101,4 +101,71 @@ test("public commands cannot claim the driver's delivery namespace", async () =>
   } finally {
     db.close();
   }
+});
+test("acknowledgement guard requires a durable delivery or cancellation and refuses unrelated keys", async (t) => {
+  const { acknowledge } = require("../dist/delivery");
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  await invoke(db, source, "demo", "one", { to: "target", command: 8 }, "test");
+  const [key] = await db.pending("demo", 1);
+  for (const [sender, k] of [
+    ["other", key],
+    ["demo", "v0000000000000001"],
+    ["demo", key],
+  ])
+    await assert.rejects(acknowledge(db, ["demo"], sender, k));
+  assert.equal((await db.pending("demo", 1)).length, 1);
+  const dismiss = db.dismiss.bind(db);
+  db.dismiss = async () => {};
+  await tick(db, ["demo"], () => counter);
+  db.dismiss = dismiss;
+  await acknowledge(db, ["demo"], "demo", key);
+  assert.deepEqual(await db.pending("demo", 1), []);
+  assert.equal((await history(db, "demo")).length, 1);
+});
+test("an operator restores the denied first route before later work proceeds", async (t) => {
+  const db = new LocalStore(":memory:");
+  t.after(() => db.close());
+  const sender = {
+    ...source,
+    messages: () => [
+      { to: "first", command: 1 },
+      { to: "second", command: 2 },
+    ],
+  };
+  await invoke(db, sender, "demo", "one", 0, "operator");
+  const broken = (name) => (name === "second" ? counter : undefined);
+  assert.equal((await tick(db, ["demo"], broken)).failed, 1);
+  assert.equal((await history(db, "second")).length, 0);
+  const repaired = (name) =>
+    ["first", "second"].includes(name) ? counter : undefined;
+  assert.equal((await tick(db, ["demo"], repaired)).delivered, 2);
+  assert.equal((await tick(db, ["demo"], repaired)).delivered, 0);
+  for (const name of ["first", "second"])
+    assert.equal((await history(db, name)).length, 1);
+});
+test("only the acknowledgement role can remove allowed sender pointers", () => {
+  const stack = new Stack(new App(), "RoleCheck");
+  const runtime = new ActorPort(stack, "Trial", {
+    entry: "examples/actor.ts",
+    disposable: true,
+  });
+  const driver = new DeliverySchedule(stack, "Fixed", {
+    table: runtime.table,
+    senders: ["demo"],
+    routes: "examples/delivery/routes.ts",
+  });
+  const tpl = Template.fromStack(stack);
+  const statements = Object.values(
+    tpl.findResources("AWS::IAM::Policy"),
+  ).flatMap((p) => p.Properties.PolicyDocument.Statement);
+  const [deletion] = statements.filter(
+    (s) => s.Action === "dynamodb:DeleteItem",
+  );
+  assert.deepEqual(
+    deletion.Condition["ForAllValues:StringEquals"]["dynamodb:LeadingKeys"],
+    ["demo"],
+  );
+  assert.equal(deletion.Condition.Null["dynamodb:LeadingKeys"], "false");
+  assert.notEqual(driver.worker.role, driver.acknowledger.role);
 });

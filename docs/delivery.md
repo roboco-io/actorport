@@ -48,7 +48,7 @@ try {
 - A persistent first-writer decision arbitrates cancellation versus dispatch. Cancellation of a timer returns true if cancelled, including repeated calls. It returns false once delivery has been claimed, even when the recipient still needs a retry. An unavailable recipient stops the batch. Alert operators on repeated failures and fix the route or reducer before retrying.
 - Each delivery ID binds sender, version and slot. A crash after recipient commit leaves a pending pointer. Retrying reuses the receipt. Concurrent drainers can both report the same successful ID. Only the recipient transition is deduplicated. Reducers may run repeatedly. Keep external effects outside them.
 - Only a trusted host should drive the outbox. The CLI and service reject command IDs starting with `delivery:`. Reserve this namespace in any application that calls the lower-level invoke API directly. Before upgrading, check existing IDs for collisions. Require an allowlist for the sender, recipient and message schema. Never let untrusted input choose a reducer or invoke cancel directly. A sender qualified as tenant:red/inventory resolves reserved to tenant:red/reserved. Qualified destinations in messages are rejected.
-- Use the same store for both actors. A DynamoDB driver needs GetItem, Query, PutItem and DeleteItem. Keep deletion privileges off the application worker. The driver removes pending keys only after cancellation or a confirmed result. Retain decision records and receipts during recovery. Include pending pointers in backups. Historical signatures cover intent, not current queue completeness or delivery status.
+- Use the same store for both actors. A DynamoDB driver needs GetItem, Query, PutItem and DeleteItem. Keep deletion privileges off the application worker. A direct trusted SDK driver needs these permissions. The CDK schedule separates acknowledgements from routing code. Retain decision records and receipts during recovery. Include pending pointers in backups. Historical signatures cover intent, not current queue completeness or delivery status.
 
 Run `npm run build && node --test test/delivery.test.cjs` to exercise the local transaction, rollback, retry, cancellation, concurrent expiry, tenant boundaries and pressure limits. DynamoDB behavior requires a separate deployment test.
 
@@ -67,7 +67,7 @@ const stop = startPoller(db, ["demo"], resolve, {
 await stop();
 ```
 
-For AWS use the separate CDK construct with a trusted route module. An example sender and route are in examples/delivery. Only the driver has DeleteItem permission. The public handler cannot choose the clock, sender list or resolver.
+For AWS use the separate CDK construct with a trusted route module. An example sender and route are in examples/delivery. The scheduled dispatcher has no DeleteItem grant. A separate acknowledger checks the sender allowlist, pointer, decision and recipient receipt before deleting an outbox key. Its IAM delete grant is limited to the configured sender partitions. The public handler cannot choose the clock, sender list or resolver.
 
 ```ts
 import { DeliverySchedule } from "@roboco/actorport/schedule";
@@ -83,3 +83,9 @@ const driver = new DeliverySchedule(stack, "Timers", {
 The schedule polls between one and sixteen distinct sender IDs. Configure fully qualified IDs for tenant-scoped actors. The route module must export a default resolver and explicitly allow each sender and destination pair. Unknown senders are never scanned. Give each sender to a single scheduler. Repeated invocations may overlap, so recipients still need stable receipts. A denied route remains pending, healthy senders proceed and a worker error triggers the alarm. The delivered count excludes work from failed batches. Use receipts for authoritative accounting.
 
 The polling interval is not a delivery deadline. EventBridge Scheduler and Lambda can introduce additional delay. Each tick may incur charges even with no pending messages. Pass an end date for a trial. Remove the stack when the trial ends.
+
+## Incident recovery
+
+Pass an alarmTopic to route error and missing-invocation alarms to SNS. After three missing periods check the schedule and role. Disable alerts intentionally when a time-limited schedule expires. A denied destination stalls that sender in order. Inspect the pending pointer against the committed message plan, restore the authorized route, and rerun the poller. Never remove the first pointer just to unblock the queue. The regression test exercises one rejected route followed by a valid command and checks that repairing the route delivers both exactly once in that fixture.
+
+The acknowledgement function bundles no application reducer. The dispatcher still executes trusted code with table read and conditional write access. IAM LeadingKeys protects partitions, not individual sort keys. Do not run untrusted code with either role.
