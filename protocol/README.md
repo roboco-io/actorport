@@ -121,8 +121,11 @@ event or a single raw text edit from [the cases](counter-worker.json) to
 the same Rust binary through `--local`. Each client checks the complete
 reply, including the request binding and ordered plan. Overflow must
 produce a bound rejection. Invalid assignments must fail without a reply.
-These are client checks. They do not execute Python or TypeScript reducers
-or test a deployed Lambda function.
+For admitted events the harness also runs the [Python reducer](counter_reducer.py)
+in process. Rust and Python must each match the same canonical reply for
+positive and negative deltas and overflow. Rust handles admission and
+binding validation. TypeScript remains a client. This check does not cover
+process isolation or deployed Lambda behavior.
 
 ## SQLite recovery tests
 

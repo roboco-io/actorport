@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from counter_reducer import reduce_counter
 from integer_check import check
 
 sample = Path(__file__).with_name("counter-event.json").read_bytes()
@@ -24,6 +25,9 @@ for vector in vectors:
     else:
         reply = dict(vector["reply"], binding=json.loads(event)["binding"])
         expected = json.dumps(reply, sort_keys=True, separators=(",", ":")).encode()
-        matches = child.returncode == 0 and check(child.stdout) == ("canonical", expected)
+        if child.returncode != 0 or check(child.stdout) != ("canonical", expected):
+            raise SystemExit(f"Rust worker mismatch in {vector['id']}")
+        proposal = reduce_counter(json.loads(event))
+        matches = check(json.dumps(proposal).encode()) == ("canonical", expected)
     if not matches:
         raise SystemExit(f"Python worker mismatch in {vector['id']}")

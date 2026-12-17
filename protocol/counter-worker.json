@@ -12,6 +12,19 @@
     }
   },
   {
+    "id": "negative delta",
+    "replace": ["\"input\": 3", "\"input\": -6"],
+    "reply": {
+      "kind": "proposal",
+      "state": -2,
+      "result": -2,
+      "plan": [
+        {"kind": "message", "target": ["tenant", "observer", "blue"], "operation": "total", "commandSchema": "event-1", "input": -2},
+        {"kind": "message", "target": ["tenant", "observer", "blue"], "operation": "change", "commandSchema": "event-1", "input": -6}
+      ]
+    }
+  },
+  {
     "id": "overflow",
     "replace": ["\"input\": 3", "\"input\": 9007199254740991"],
     "reply": {"kind": "reject", "reason": "range"}
