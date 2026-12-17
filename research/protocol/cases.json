@@ -1,0 +1,19 @@
+{
+  "ascii": "{\"b\":2,\"a\":1}",
+  "utf16-key-order": "{\"\\ue000\":1,\"😀\":2,\"text\":\"한글\"}",
+  "nfc": "\"é\"",
+  "nfd": "\"e\\u0301\"",
+  "negative-zero": "-0",
+  "null-vs-absent": "{\"a\":null}",
+  "safe-integer": "9007199254740991",
+  "small-exponent": "1e-7",
+  "decimal": "0.1",
+  "large-id-string": "\"9007199254740993\"",
+  "unsafe-even": "9007199254740992",
+  "unsafe-odd": "9007199254740993",
+  "exponent-to-integer": "1e20",
+  "exponent-retained": "1e21",
+  "duplicate-name": "{\"a\":1,\"\\u0061\":2}",
+  "lone-surrogate": "\"\\ud800\"",
+  "overflow": "1e400"
+}

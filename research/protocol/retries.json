@@ -1,0 +1,50 @@
+[
+  {
+    "first": "9007199254740992",
+    "second": "9007199254740993",
+    "outcome": "duplicate",
+    "versions": 1
+  },
+  {
+    "first": "\"9007199254740992\"",
+    "second": "\"9007199254740993\"",
+    "outcome": "conflict",
+    "versions": 1
+  },
+  {
+    "first": "{\"a\":1,\"a\":2}",
+    "second": "{\"a\":2}",
+    "outcome": "duplicate",
+    "versions": 1
+  },
+  {
+    "first": "{\"b\":1,\"a\":2}",
+    "second": "{\"a\":2,\"b\":1}",
+    "outcome": "duplicate",
+    "versions": 1
+  },
+  {
+    "first": "{\"id\":null}",
+    "second": "{}",
+    "outcome": "conflict",
+    "versions": 1
+  },
+  {
+    "first": "\"é\"",
+    "second": "\"e\\u0301\"",
+    "outcome": "conflict",
+    "versions": 1
+  },
+  {
+    "first": "1e20",
+    "second": "100000000000000000000",
+    "outcome": "duplicate",
+    "versions": 1
+  },
+  {
+    "first": "1e-400",
+    "second": "0",
+    "outcome": "duplicate",
+    "versions": 1
+  }
+]
