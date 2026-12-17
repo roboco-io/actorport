@@ -128,6 +128,7 @@ def run_gate(source, evidence, tree, paths, full, index):
                 *cargo,
                 "--locked",
                 "--all-targets",
+                "--all-features",
                 "--",
                 "-D",
                 "warnings",
@@ -143,6 +144,10 @@ def run_gate(source, evidence, tree, paths, full, index):
                 "actorport-verify",
             )
             check("rust-interop", python, "scripts/rust-interop.py")
+            check("rust-worker", "cargo", "build", *cargo, "--locked",
+                  "--features", "lambda", "--bin", "actorport-counter")
+            check("rust-lambda", python, "scripts/rust-lambda.py",
+                  "rust/target/debug/actorport-counter", "protocol/counter-event.json")
             for model in ("ActorCommit", "Concurrent", "Delivery"):
                 folder = evidence / model
                 check(

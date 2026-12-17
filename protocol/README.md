@@ -79,7 +79,43 @@ the actor, base version and exact counter value before appending a new entry.
 Dropping a proposal simulates interruption before commit. This test does
 not exercise process loss, durable transactions, worker fencing or delivery.
 
-## Local SQLite counter prototype
+## Rust Lambda worker
+
+Implement `worker::Reducer` and its `Policy` once. Pass the implementation to
+`worker::run` as in [the counter](../rust/src/bin/counter.rs). The default
+transport is the Lambda Runtime API. The explicit `--local` test switch reads
+one raw event from stdin. Both call `worker::invoke` with an RFC 0001 assignment
+and a monotonic deadline. Keep all actor state in the assignment. Lambda may
+reuse the process. Local tests use a 30 second deadline.
+
+From the repository root, run the fixture and the Runtime API parity test.
+
+```sh
+cargo build --locked --manifest-path rust/Cargo.toml --features lambda --bin actorport-counter
+ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64}) rust/target/debug/actorport-counter --local < protocol/counter-event.json
+python3 scripts/rust-lambda.py rust/target/debug/actorport-counter protocol/counter-event.json
+```
+
+The fixture adds 3 to 4. Both paths return a proposal for 7 with ordered
+`total` and `change` messages. Range overflow returns a bound rejection.
+Invalid assignments fail the invocation. Compare the Lambda error message
+with the local error code. Keep each input and output within 5,000,000 bytes
+for this synchronous worker profile. Send the assignment directly without
+a gateway wrapper or an intermediate JSON parser.
+
+For Lambda, build the same binary in release mode for the matching Linux
+architecture. Package the executable as `bootstrap` at the zip root for
+`provided.al2023`. Pin `ACTORPORT_ARTIFACT_HASH` in the deployment and the
+trusted host to the verified artifact digest. The repeated letter in the
+fixture is for tests only. The worker checks equality with the configured
+digest. It cannot attest its own deployment.
+
+This worker only evaluates a proposal. A trusted host must authenticate the
+caller, revalidate the binding, deadline and policy, and commit state, receipt
+and outbox atomically with ownership checks. The existing Node command API
+does not yet dispatch to this worker.
+
+## SQLite recovery tests
 
 Run `cargo test --offline --locked --manifest-path rust/Cargo.toml --test local`.
 The adapter requires a trusted SQLite 3.x shell at version 3.54.0 or later.
@@ -88,8 +124,8 @@ Otherwise it resolves `sqlite3` on PATH. Each operation checks the version
 before opening a separate shell with startup scripts disabled. This adds
 process overhead. The offline verifier does not invoke SQLite.
 
-Use a dedicated local database path. The host calls `local::initialize` and supplies
-validated actor tuples, commands and fresh attempt IDs to `local::submit`.
+Use a dedicated local database path. The test calls `sqlite::initialize` and supplies
+validated actor tuples, commands and fresh attempt IDs to `sqlite::submit`.
 SQLite serializes writers with BEGIN IMMEDIATE. One row records the command,
 winning attempt, version, state and ordered pending messages. On an uncertain
 commit, reopen the database and retry the same command with a fresh attempt.
