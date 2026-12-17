@@ -1,6 +1,7 @@
 //! Strict, integer-only evidence profile. No actor code is loaded.
 pub mod counter;
 pub mod execution;
+pub mod local;
 pub mod portable;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ed25519_dalek::{pkcs8::DecodePublicKey, Signature, VerifyingKey};

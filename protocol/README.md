@@ -78,3 +78,23 @@ A retry returns that entry without appending messages. The model checks
 the actor, base version and exact counter value before appending a new entry.
 Dropping a proposal simulates interruption before commit. This test does
 not exercise process loss, durable transactions, worker fencing or delivery.
+
+## Local SQLite counter prototype
+
+Run `cargo test --offline --locked --manifest-path rust/Cargo.toml --test local`.
+The adapter requires a trusted SQLite 3.x shell at version 3.54.0 or later.
+On macOS it prefers `/opt/homebrew/opt/sqlite/bin/sqlite3` when present.
+Otherwise it resolves `sqlite3` on PATH. Each operation checks the version
+before opening a separate shell with startup scripts disabled. This adds
+process overhead. The offline verifier does not invoke SQLite.
+
+Use a dedicated local database path. The host calls `local::initialize` and supplies
+validated actor tuples, commands and fresh attempt IDs to `local::submit`.
+SQLite serializes writers with BEGIN IMMEDIATE. One row records the command,
+winning attempt, version, state and ordered pending messages. On an uncertain
+commit, reopen the database and retry the same command with a fresh attempt.
+
+This experiment assumes a trusted database and short histories.
+Each submission rebuilds the actor under the write lock. Replay checks
+versions, totals and ordered plans without dispatching messages. It cannot
+detect a removed suffix. The adapter has no delivery or worker process yet.
