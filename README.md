@@ -93,6 +93,10 @@ For an existing CDK app, import `ActorPort` from `@roboco/actorport/cdk` and ins
 
 Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). [Report security concerns privately](SECURITY.md).
 
+## Rust migration research
+
+The [transition plan](docs/rust-migration.md) starts with the [portable evidence profile](protocol/README.md) and an experimental independent verifier. The existing TypeScript host remains the reference. The npm package does not require Rust.
+
 ## Release validation
 
 See the [six-pillar review](docs/well-architected.md), [Cognito cutover](docs/identity-rehearsal.md), [independent custody](docs/custody.md), [history export limits](docs/history-limits.md) and [AWS queue pilot](ops/pilot/README.md). The [evidence ledger](docs/v1-evidence.md) distinguishes observed results from pending trials.

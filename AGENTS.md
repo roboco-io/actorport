@@ -37,3 +37,7 @@ For future runtime changes, exercise the affected guarantees:
 Use the project skill `verify-actorport` for SDK and CLI releases. Maintain the formal checks separately from runtime acceptance tests.
 
 Keep competitor research separate from deployed performance tests. Use AWS CDK for infrastructure and document the deployment scope, workload and teardown when running cloud experiments.
+
+## Rust migration branch
+
+Follow the [migration plan](docs/rust-migration.md) and [local worker queue](scripts/rust-loop.md). Preserve the TypeScript host as a reference and keep the original signed fixture unchanged. Report profile limits explicitly. The prototype is unpublished.
