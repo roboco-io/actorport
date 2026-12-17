@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Arial, sans-serif" xmlns="http://www.w3.org/2000/svg" width="1200" height="672" viewBox="0 0 1200 672">
+  <title>ActorPort / Planned extensions</title>
+  <rect x="0" y="0" width="1200" height="672" rx="0" fill="#ffffff" stroke="none" />
+  <text x="30" y="46" font-size="26" font-weight="bold" fill="#155ae3" text-anchor="start">ActorPort</text>
+  <text x="178" y="46" font-size="25" font-weight="bold" fill="#0a2246" text-anchor="start">Planned extensions</text>
+  <text x="1168" y="44" font-size="17" font-weight="bold" fill="#91460d" text-anchor="end">Planned · design only</text>
+  <rect x="24" y="74" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="107" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Large payloads · proposed lifecycle</text>
+  <g id="n0">
+    <rect x="48" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <image x="62" y="152" width="40" height="40" xlink:href="data:image/png;base64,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" />
+    <text x="114" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Object storage</text>
+    <text x="114" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Versioned S3 object</text>
+  </g>
+  <g id="n1">
+    <rect x="454" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(472 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Commit reference</text>
+    <text x="520" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Version and digest</text>
+  </g>
+  <path d="M341 172 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">verify</text>
+  <g id="n2">
+    <rect x="860" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(878 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Reconciliation</text>
+    <text x="926" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Orphan collection</text>
+  </g>
+  <path d="M747 172 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">scan</text>
+  <rect x="24" y="256" width="1152" height="166" rx="12" fill="#f2f9fa" stroke="#cfdfef" />
+  <text x="48" y="289" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Independent retention · future automation</text>
+  <g id="n3">
+    <rect x="48" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(66 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Audit record</text>
+    <text x="114" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Pending checkpoint</text>
+  </g>
+  <g id="n4">
+    <rect x="454" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M16 3L28 7V15Q28 24 16 29Q4 24 4 15V7Z M10 15L14 19L22 11" transform="translate(472 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Signing authority</text>
+    <text x="520" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Separate control</text>
+  </g>
+  <path d="M341 354 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 354l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="345" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">sign</text>
+  <g id="n5">
+    <rect x="860" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(878 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Immutable copy</text>
+    <text x="926" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Independent custody</text>
+  </g>
+  <path d="M747 354 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 354l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="345" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">retain</text>
+  <rect x="24" y="438" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="471" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Actor delivery · proposed recovery path</text>
+  <g id="n6">
+    <rect x="48" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M10 8L3 16L10 24 M22 8L29 16L22 24 M19 4L13 28" transform="translate(66 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Sender</text>
+    <text x="114" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Commit pending work</text>
+  </g>
+  <g id="n7">
+    <rect x="454" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M10 8L3 16L10 24 M22 8L29 16L22 24 M19 4L13 28" transform="translate(472 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Delivery worker</text>
+    <text x="520" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Retry and schedule</text>
+  </g>
+  <path d="M341 536 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">dispatch</text>
+  <g id="n8">
+    <rect x="860" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M16 3L28 7V15Q28 24 16 29Q4 24 4 15V7Z M10 15L14 19L22 11" transform="translate(878 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Recipient</text>
+    <text x="926" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Deduplicate effects</text>
+  </g>
+  <path d="M747 536 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">retry</text>
+  <text x="32" y="649" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Arrows show direction. Unconnected records belong to the same group.</text>
+  <text x="1168" y="649" font-size="16" font-weight="bold" fill="#436080" text-anchor="end">actorport.roboco.io</text>
+</svg>

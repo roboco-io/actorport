@@ -1,0 +1,916 @@
+[
+  {
+    "slug": "system",
+    "title": "System architecture",
+    "status": "Released",
+    "summary": "Follow one actor from a TypeScript command to durable storage. The local and AWS paths share the same execution engine.",
+    "focus": "An actor ID selects state within a database or stack. Local and cloud histories are independent. Export and verification are separate operations.",
+    "nodes": [
+      {
+        "name": "ActorPort CLI",
+        "sub": "actorport call",
+        "detail": "The CLI builds a command from the actor ID, command ID and JSON input. The caller is a client-supplied label in the preview.",
+        "x": 48,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cli.ts#L55-L102"
+      },
+      {
+        "name": "execute()",
+        "sub": "Operation dispatch",
+        "detail": "The dispatcher routes call, history and attempts. Only call runs the reducer. Replay runs locally against a history export.",
+        "x": 338,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/service.ts#L2"
+      },
+      {
+        "name": "invoke()",
+        "sub": "Command engine",
+        "detail": "Local and AWS execution share this function. It validates identifiers, checks for duplicates and commits a transition with its receipt.",
+        "x": 628,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L64"
+      },
+      {
+        "name": "LocalStore",
+        "sub": "SQLite transaction",
+        "detail": "BEGIN IMMEDIATE serializes writers. If an insert collides, the entire transaction rolls back.",
+        "x": 918,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/local.ts#L29"
+      },
+      {
+        "name": "CLI on AWS",
+        "sub": "Signed invocation",
+        "detail": "The --aws flag reads the deployment outputs and invokes Lambda synchronously with the configured AWS credentials.",
+        "x": 48,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cli.ts#L71"
+      },
+      {
+        "name": "Lambda",
+        "sub": "Node.js 24 worker",
+        "detail": "The worker bundles your actor and the command dispatcher. The CLI deploys a 2,048 MiB worker by default. Each invocation can read its state from storage.",
+        "x": 338,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L56"
+      },
+      {
+        "name": "CloudStore",
+        "sub": "DynamoDB adapter",
+        "detail": "The adapter reads consistently and sends a conditional TransactWriteItems request. It retries transaction conflicts through the shared engine.",
+        "x": 628,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/aws.ts#L12"
+      },
+      {
+        "name": "DynamoDB",
+        "sub": "On-demand table",
+        "detail": "A single table holds all actors in this deployment. The actor ID is its partition key. A sort key separates versions, receipts and attempts.",
+        "x": 918,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L27"
+      },
+      {
+        "name": "Export history",
+        "sub": "Ordered versions",
+        "detail": "The history operation reads all version records for one actor. Attempt rows and receipts are separate. Quiesce writes during export for a stable review.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/service.ts#L9"
+      },
+      {
+        "name": "Sign checkpoint",
+        "sub": "Ed25519 private key",
+        "detail": "The operator signs the actor ID, final version and terminal hash. Signing is manual. Keep the private key outside the application.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L161"
+      },
+      {
+        "name": "Verifier",
+        "sub": "Offline CLI",
+        "detail": "The reviewer needs a history export, a trusted public key and the latest independently retained checkpoint. No database access is required.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L170"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": []
+  },
+  {
+    "slug": "aws",
+    "title": "AWS deployment",
+    "status": "Released",
+    "summary": "CDK provisions a private Lambda worker and one DynamoDB table. No public HTTP endpoint is created.",
+    "focus": "The CLI creates a disposable stack. Confirmed teardown deletes its table and logs. The standalone preview construct retains them by default.",
+    "nodes": [
+      {
+        "name": "Local project",
+        "sub": "actor.ts + CLI",
+        "detail": "The CLI generates a stack name and stores deployment settings in .actorport. Keep the deployment metadata for subsequent invocations.",
+        "x": 44,
+        "y": 132,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/deploy.ts#L8"
+      },
+      {
+        "name": "AWS CDK",
+        "sub": "Bundle with esbuild",
+        "detail": "CDK bundles the TypeScript actor, dispatcher and DynamoDB adapter into a Lambda asset.",
+        "x": 44,
+        "y": 308,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L33"
+      },
+      {
+        "name": "ActorPort CLI",
+        "sub": "actorport call",
+        "detail": "The CLI builds a command from the actor ID, command ID and JSON input. The caller is a client-supplied label in the preview.",
+        "x": 44,
+        "y": 484,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cli.ts#L55-L102"
+      },
+      {
+        "name": "CloudFormation",
+        "sub": "Regional stack",
+        "detail": "The CLI uses the CDK app to deploy the stack and saves the function ARN. Bootstrap the account and region before deploying.",
+        "x": 334,
+        "y": 308,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/deploy.ts#L36"
+      },
+      {
+        "name": "AWS IAM",
+        "sub": "Invoke permission",
+        "detail": "AWS evaluates the caller’s permission to invoke Lambda. This check does not authenticate the caller label in the JSON body.",
+        "x": 334,
+        "y": 484,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cli.ts#L71"
+      },
+      {
+        "name": "Lambda",
+        "sub": "Node.js 24 worker",
+        "detail": "The worker bundles your actor and the command dispatcher. The CLI deploys a 2,048 MiB worker by default. Each invocation can read its state from storage.",
+        "x": 624,
+        "y": 484,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L56"
+      },
+      {
+        "name": "DynamoDB",
+        "sub": "On-demand table",
+        "detail": "A single table holds all actors in this deployment. The actor ID is its partition key. A sort key separates versions, receipts and attempts.",
+        "x": 914,
+        "y": 484,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L27"
+      },
+      {
+        "name": "Execution role",
+        "sub": "Table access",
+        "detail": "The construct grants the worker GetItem, Query and PutItem access to its table. Conditional transactional writes use PutItem permissions.",
+        "x": 624,
+        "y": 308,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L71"
+      },
+      {
+        "name": "CloudWatch",
+        "sub": "Worker logs",
+        "detail": "The worker sends runtime logs to a dedicated log group with one week of retention. The preview does not provision a monitoring dashboard.",
+        "x": 914,
+        "y": 308,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cdk.ts#L62"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": []
+  },
+  {
+    "slug": "runtime",
+    "title": "Runtime internals",
+    "status": "Released",
+    "summary": "The runtime checks the command receipt before calling user code. The receipt determines which path the request takes.",
+    "focus": "A write conflict restarts the read and compute cycle, with up to 16 attempts. An identical retry reuses the first result. Reusing the ID with a different caller or payload fails.",
+    "nodes": [
+      {
+        "name": "execute()",
+        "sub": "Operation dispatch",
+        "detail": "The dispatcher routes call, history and attempts. Only call runs the reducer. Replay runs locally against a history export.",
+        "x": 48,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/service.ts#L2"
+      },
+      {
+        "name": "invoke()",
+        "sub": "Command engine",
+        "detail": "Local and AWS execution share this function. It validates identifiers, checks for duplicates and commits a transition with its receipt.",
+        "x": 338,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L64"
+      },
+      {
+        "name": "Fingerprint",
+        "sub": "SHA-256 of request",
+        "detail": "ActorPort hashes the canonical JSON request. The generated attempt ID and timestamp are excluded so the fingerprint survives redelivery.",
+        "x": 628,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L78"
+      },
+      {
+        "name": "Receipt",
+        "sub": "c + command ID",
+        "detail": "This record points to the original version and hash. Its request fingerprint binds the actor, command ID, caller label and input.",
+        "x": 918,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L81"
+      },
+      {
+        "name": "Load head",
+        "sub": "Latest version",
+        "detail": "Read the latest version or start with initial state. A mismatched code version blocks a new transition.",
+        "x": 48,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L94"
+      },
+      {
+        "name": "Reducer",
+        "sub": "state + command",
+        "detail": "The synchronous reducer receives copies of the state and command. A competing write can cause it to run again. Keep external effects outside this function.",
+        "x": 338,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L98"
+      },
+      {
+        "name": "Hash transition",
+        "sub": "Link to prior hash",
+        "detail": "The transition includes the previous hash or an empty string for the first version. The digest covers the resulting state.",
+        "x": 628,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L112"
+      },
+      {
+        "name": "Store.insert",
+        "sub": "All three records",
+        "detail": "Submit version, receipt and attempt in a single call. The database rejects a collision on any key.",
+        "x": 918,
+        "y": 310,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L124"
+      },
+      {
+        "name": "Read original",
+        "sub": "Version by key",
+        "detail": "The preview compares the stored hash field with the receipt hash. Full chain verification is a separate operation.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L89"
+      },
+      {
+        "name": "Log duplicate",
+        "sub": "New attempt ID",
+        "detail": "Record the repeated attempt separately. It does not create another version.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L91"
+      },
+      {
+        "name": "Return entry",
+        "sub": "Original result",
+        "detail": "The original entry keeps its initial attempt ID and version even if the actor has since advanced.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L92"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": []
+  },
+  {
+    "slug": "data",
+    "title": "Data model",
+    "status": "Released",
+    "summary": "Each actor has a single ordered key space. A successful command writes three records in one transaction.",
+    "focus": "For actor counter, the first command request-1 creates v0000000000000001, crequest-1 and a separate attempt key. The state lives inside the version record.",
+    "nodes": [
+      {
+        "name": "Actor ID",
+        "sub": "Partition key",
+        "detail": "Both stores address records by actor and sort key. In the preview there is no tenant prefix imposed by the runtime.",
+        "x": 48,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L24"
+      },
+      {
+        "name": "Sort key",
+        "sub": "k · record family",
+        "detail": "Version numbers use 16-digit zero padding. Prefixes let readers query one record family at a time.",
+        "x": 454,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L55"
+      },
+      {
+        "name": "Record data",
+        "sub": "Canonical JSON",
+        "detail": "The adapter stores JSON in the data field. The preview requires the combined canonical state and command to be smaller than 300,000 bytes.",
+        "x": 860,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/aws.ts#L44"
+      },
+      {
+        "name": "Version",
+        "sub": "v + padded version",
+        "detail": "Each transition contains the resulting state, command, caller label, attempt ID, code version, timestamp, previous digest and current hash.",
+        "x": 48,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L112"
+      },
+      {
+        "name": "Receipt",
+        "sub": "c + command ID",
+        "detail": "This record points to the original version and hash. Its request fingerprint binds the actor, command ID, caller label and input.",
+        "x": 454,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L81"
+      },
+      {
+        "name": "Attempt",
+        "sub": "a + attempt UUID",
+        "detail": "Successful commits include an attempt record. Duplicates, conflicts and rejections log outcomes separately. These records are outside the signed chain.",
+        "x": 860,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L79"
+      },
+      {
+        "name": "Version 1",
+        "sub": "previous = empty",
+        "detail": "The first entry anchors the chain with an empty previous field.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L120"
+      },
+      {
+        "name": "Version 2",
+        "sub": "previous = hash 1",
+        "detail": "Inspection checks the actor, contiguous version numbers, command ID uniqueness and hash continuity.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L142"
+      },
+      {
+        "name": "Checkpoint",
+        "sub": "Version + head hash",
+        "detail": "This separately signed artifact detects a missing tail only when the reviewer has the latest trusted checkpoint.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L161"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": []
+  },
+  {
+    "slug": "sequence",
+    "title": "Command sequence",
+    "status": "Released",
+    "summary": "Read each exchange from top to bottom. Select a scenario to see when the reducer runs and how the client recovers.",
+    "focus": "The dashed lines show replies. Orange marks a failed exchange. After a lost reply, the client must retry with the same ID, caller and input.",
+    "nodes": [
+      {
+        "name": "ActorPort CLI",
+        "sub": "actorport call",
+        "detail": "The CLI builds a command from the actor ID, command ID and JSON input. The caller is a client-supplied label in the preview.",
+        "x": 48,
+        "y": 84,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/cli.ts#L55-L102"
+      },
+      {
+        "name": "invoke()",
+        "sub": "Command engine",
+        "detail": "Local and AWS execution share this function. It validates identifiers, checks for duplicates and commits a transition with its receipt.",
+        "x": 338,
+        "y": 84,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L64"
+      },
+      {
+        "name": "Reducer",
+        "sub": "state + command",
+        "detail": "The synchronous reducer receives copies of the state and command. A competing write can cause it to run again. Keep external effects outside this function.",
+        "x": 628,
+        "y": 84,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L98"
+      },
+      {
+        "name": "Store",
+        "sub": "SQLite or DynamoDB",
+        "detail": "The store exposes get, list and conditional insert. The version, receipt and successful attempt share a transaction.",
+        "x": 918,
+        "y": 84,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L24"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": [
+      "New command",
+      "Duplicate",
+      "Write conflict",
+      "Lost reply"
+    ]
+  },
+  {
+    "slug": "audit",
+    "title": "Audit and replay",
+    "status": "Released",
+    "summary": "An operator signs a history checkpoint. A reviewer can verify the export offline, then independently replay the recorded commands.",
+    "focus": "The signer must trust the first export. A hash chain alone cannot detect replacement of the whole history. Automatic signing and immutable retention are planned.",
+    "nodes": [
+      {
+        "name": "Export history",
+        "sub": "Ordered versions",
+        "detail": "The history operation reads all version records for one actor. Attempt rows and receipts are separate. Quiesce writes during export for a stable review.",
+        "x": 48,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/service.ts#L9"
+      },
+      {
+        "name": "Inspect chain",
+        "sub": "Versions and hashes",
+        "detail": "Recompute each hash and check the previous link. Reject missing versions, mixed actor IDs and duplicate command IDs.",
+        "x": 454,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L142"
+      },
+      {
+        "name": "Sign checkpoint",
+        "sub": "Ed25519 private key",
+        "detail": "The operator signs the actor ID, final version and terminal hash. Signing is manual. Keep the private key outside the application.",
+        "x": 860,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L161"
+      },
+      {
+        "name": "Trusted inputs",
+        "sub": "Public key + proof",
+        "detail": "Obtain the latest checkpoint and public key independently. The reviewer also checks that the actor is the intended subject.",
+        "x": 48,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L170"
+      },
+      {
+        "name": "Verifier",
+        "sub": "Offline CLI",
+        "detail": "The reviewer needs a history export, a trusted public key and the latest independently retained checkpoint. No database access is required.",
+        "x": 454,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L170"
+      },
+      {
+        "name": "Match the head",
+        "sub": "Actor, version, hash",
+        "detail": "Compare the verified checkpoint to the recomputed head. A mismatch fails verification. This does not validate caller identity.",
+        "x": 860,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L185"
+      },
+      {
+        "name": "Initial state",
+        "sub": "Matching code",
+        "detail": "Supply the same reducer version and initial state. ActorPort does not download historical code.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L188"
+      },
+      {
+        "name": "Reducer",
+        "sub": "state + command",
+        "detail": "The synchronous reducer receives copies of the state and command. A competing write can cause it to run again. Keep external effects outside this function.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L98"
+      },
+      {
+        "name": "Replay result",
+        "sub": "Per-version check",
+        "detail": "Stop at a chosen version. Compare the digest of each computed state with the stored state. External effects are not sandboxed.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/v0.1.0/src/index.ts#L198"
+      }
+    ],
+    "revision": "Released · v0.1.0",
+    "variants": []
+  },
+  {
+    "slug": "observability",
+    "title": "Observability",
+    "status": "Development",
+    "summary": "Optional instrumentation in the development branch separates command diagnostics, infrastructure metrics and operational alerts.",
+    "focus": "The dashboard is opt-in. A hard crash may prevent a completion event. Reconcile intake and outcome records before drawing conclusions from missing telemetry.",
+    "nodes": [
+      {
+        "name": "Lambda",
+        "sub": "Command attempt",
+        "detail": "With observability enabled, the handler passes cloudObserver to the dispatcher.",
+        "x": 48,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/cdk.ts#L89"
+      },
+      {
+        "name": "CommandTrace",
+        "sub": "Phase durations",
+        "detail": "Record one terminal outcome with read, reducer and commit durations. Observer errors do not change the committed result.",
+        "x": 338,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/telemetry.ts"
+      },
+      {
+        "name": "CloudWatch",
+        "sub": "Embedded metrics",
+        "detail": "The worker writes structured events. FunctionName is the only metric dimension. Raw command bodies and caller labels are excluded.",
+        "x": 628,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/exporters.ts"
+      },
+      {
+        "name": "Dashboard",
+        "sub": "Eight graphs",
+        "detail": "Inspect latency percentiles, retry counts, memory and capacity alongside Lambda errors and throttles.",
+        "x": 918,
+        "y": 128,
+        "w": 234,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/monitoring.ts"
+      },
+      {
+        "name": "Native metrics",
+        "sub": "Errors and throttles",
+        "detail": "Native Lambda metrics can reveal invocation failures even when no command event reached the exporter.",
+        "x": 48,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/monitoring.ts"
+      },
+      {
+        "name": "Five alarms",
+        "sub": "1 or 2 periods",
+        "detail": "Errors, throttles and command failures need two bad minutes out of three. Unresolved attempts and integrity failures trigger on one affected minute.",
+        "x": 454,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/monitoring.ts"
+      },
+      {
+        "name": "Amazon SNS",
+        "sub": "Optional topic",
+        "detail": "Alarm actions are attached only when a topic is supplied. Confirm subscriptions and test delivery separately.",
+        "x": 860,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/monitoring.ts"
+      },
+      {
+        "name": "Local CLI",
+        "sub": "JSON on stderr",
+        "detail": "Set ACTORPORT_TELEMETRY=stderr for local commands. JSON results remain on stdout.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/cli.ts"
+      },
+      {
+        "name": "OpenTelemetry",
+        "sub": "SDK observer",
+        "detail": "The application provides a tracer and configures sampling, batching and transport. The observer records a completion span.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/exporters.ts"
+      },
+      {
+        "name": "Inspector",
+        "sub": "Offline HTML",
+        "detail": "A read-only snapshot compares recorded versions and attempts. Masking hides values on screen, but the file still contains unencrypted state.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/inspector.ts"
+      }
+    ],
+    "revision": "Development · 7c8b561",
+    "variants": []
+  },
+  {
+    "slug": "security",
+    "title": "Security boundaries",
+    "status": "Development",
+    "summary": "A retained stack in the development branch requires a trusted identity configuration. The disposable preview has different trust assumptions.",
+    "focus": "The development worker derives tenant and subject from verified claims. The published preview trusts the caller label. Never treat that label as authenticated identity.",
+    "nodes": [
+      {
+        "name": "Client",
+        "sub": "IAM credentials + JWT",
+        "detail": "The application supplies a signed access token for the dedicated audience. The AWS identity needs permission to invoke the function.",
+        "x": 48,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L40"
+      },
+      {
+        "name": "AWS IAM",
+        "sub": "InvokeFunction",
+        "detail": "The platform checks invocation permissions before the actor handler runs. Application-level grants are evaluated inside the handler.",
+        "x": 454,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/cdk.ts"
+      },
+      {
+        "name": "Lambda",
+        "sub": "Retained worker",
+        "detail": "This handler authorizes the event before calling the dispatcher. A rejected command does not enter the reducer.",
+        "x": 860,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/cdk.ts#L98"
+      },
+      {
+        "name": "Trusted JWKS",
+        "sub": "HTTPS endpoint",
+        "detail": "Configure the issuer, audience and public key endpoint at deployment. The client cannot choose the endpoint.",
+        "x": 48,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L12"
+      },
+      {
+        "name": "JWT checks",
+        "sub": "RS256 and claims",
+        "detail": "Check signature, token lifetime, issuer and dedicated audience. Reject a shared audience.",
+        "x": 454,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L126"
+      },
+      {
+        "name": "Actor grant",
+        "sub": "Operation + actor",
+        "detail": "Check exact permissions for the target operation and actor. History access and attempt access are distinct.",
+        "x": 860,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L126"
+      },
+      {
+        "name": "Principal",
+        "sub": "Verified claims",
+        "detail": "Build the caller digest from the configured issuer, tenant and subject. Ignore body-supplied caller labels.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L30"
+      },
+      {
+        "name": "Tenant key",
+        "sub": "tenant:<tenant>/<id>",
+        "detail": "The qualified actor ID scopes storage operations. Migrating existing records requires an explicit cutover.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/identity.ts#L27"
+      },
+      {
+        "name": "TenantHistory",
+        "sub": "Protected table",
+        "detail": "The retained CDK stack uses a separate DynamoDB table with recovery and deletion protection. This is logical partitioning, not a separate database per tenant.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/src/cdk.ts#L68"
+      }
+    ],
+    "revision": "Development · 7c8b561",
+    "variants": []
+  },
+  {
+    "slug": "planned",
+    "title": "Planned extensions",
+    "status": "Planned",
+    "summary": "These design targets are under consideration for ActorPort 1.0. The arrows show proposed responsibilities and do not describe the published SDK.",
+    "focus": "Each path needs failure testing. A database transaction cannot atomically write an external object, sign a checkpoint or deliver an external effect.",
+    "nodes": [
+      {
+        "name": "Object storage",
+        "sub": "Versioned S3 object",
+        "detail": "Store the payload before publishing its reference. Verify the digest and version before accepting the object.",
+        "x": 48,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      },
+      {
+        "name": "Commit reference",
+        "sub": "Version and digest",
+        "detail": "Commit a verified reference with the actor transition. Avoid partially visible state after an interrupted upload.",
+        "x": 454,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      },
+      {
+        "name": "Reconciliation",
+        "sub": "Orphan collection",
+        "detail": "After a grace period, identify unreferenced objects and check references again before cleanup.",
+        "x": 860,
+        "y": 128,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      },
+      {
+        "name": "Audit record",
+        "sub": "Pending checkpoint",
+        "detail": "Link attempts to the committed transition. Track the delay between a commit and independent confirmation.",
+        "x": 48,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L10"
+      },
+      {
+        "name": "Signing authority",
+        "sub": "Separate control",
+        "detail": "Use a separate authority to sign checkpoints. The preview requires a manual signature.",
+        "x": 454,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L10"
+      },
+      {
+        "name": "Immutable copy",
+        "sub": "Independent custody",
+        "detail": "Preserve the latest trusted checkpoint independently. Check for missing versions and truncated history.",
+        "x": 860,
+        "y": 310,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L10"
+      },
+      {
+        "name": "Sender",
+        "sub": "Commit pending work",
+        "detail": "Record pending work and the sender’s state transition together.",
+        "x": 48,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      },
+      {
+        "name": "Delivery worker",
+        "sub": "Retry and schedule",
+        "detail": "Retry delivery after interruption. Apply backpressure and preserve command identity.",
+        "x": 454,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      },
+      {
+        "name": "Recipient",
+        "sub": "Deduplicate effects",
+        "detail": "Demonstrate one effective transition across redelivery, including recovery while the recipient is idle.",
+        "x": 860,
+        "y": 492,
+        "w": 292,
+        "h": 88,
+        "url": "https://github.com/roboco-io/actorport/blob/7c8b5615efb13c4b11a43fde6ba048a7c26b99fc/docs/v1.md#L12"
+      }
+    ],
+    "revision": "Planned · design only",
+    "variants": []
+  }
+]

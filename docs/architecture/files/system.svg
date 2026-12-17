@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Arial, sans-serif" xmlns="http://www.w3.org/2000/svg" width="1200" height="672" viewBox="0 0 1200 672">
+  <title>ActorPort / System architecture</title>
+  <rect x="0" y="0" width="1200" height="672" rx="0" fill="#ffffff" stroke="none" />
+  <text x="30" y="46" font-size="26" font-weight="bold" fill="#155ae3" text-anchor="start">ActorPort</text>
+  <text x="178" y="46" font-size="25" font-weight="bold" fill="#0a2246" text-anchor="start">System architecture</text>
+  <text x="1168" y="44" font-size="17" font-weight="bold" fill="#087d77" text-anchor="end">Released · v0.1.0</text>
+  <rect x="24" y="74" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="107" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Local execution</text>
+  <g id="n0">
+    <rect x="48" y="128" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M3 5H29V26H3Z M8 11L13 16L8 21 M17 21H23" transform="translate(66 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">ActorPort CLI</text>
+    <text x="114" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">actorport call</text>
+  </g>
+  <g id="n1">
+    <rect x="338" y="128" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="352" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M10 8L3 16L10 24 M22 8L29 16L22 24 M19 4L13 28" transform="translate(356 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="404" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">execute()</text>
+    <text x="404" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Operation dispatch</text>
+  </g>
+  <path d="M283 172 H329" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M337 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="310.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">parse</text>
+  <g id="n2">
+    <rect x="628" y="128" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="642" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M10 8L3 16L10 24 M22 8L29 16L22 24 M19 4L13 28" transform="translate(646 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="694" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">invoke()</text>
+    <text x="694" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Command engine</text>
+  </g>
+  <path d="M573 172 H619" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M627 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="600.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">call</text>
+  <g id="n3">
+    <rect x="918" y="128" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="932" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(936 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="984" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">LocalStore</text>
+    <text x="984" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">SQLite transaction</text>
+  </g>
+  <path d="M863 172 H909" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M917 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="890.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">insert</text>
+  <rect x="24" y="256" width="1152" height="166" rx="12" fill="#f2f9fa" stroke="#cfdfef" />
+  <text x="48" y="289" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">AWS execution</text>
+  <g id="n4">
+    <rect x="48" y="310" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M3 5H29V26H3Z M8 11L13 16L8 21 M17 21H23" transform="translate(66 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">CLI on AWS</text>
+    <text x="114" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Signed invocation</text>
+  </g>
+  <g id="n5">
+    <rect x="338" y="310" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <image x="352" y="334" width="40" height="40" xlink:href="data:image/png;base64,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" />
+    <text x="404" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Lambda</text>
+    <text x="404" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Node.js 24 worker</text>
+  </g>
+  <path d="M283 354 H329" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M337 354l-10 -5v10Z" fill="#4474ae" />
+  <text x="310.0" y="345" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">invoke</text>
+  <g id="n6">
+    <rect x="628" y="310" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="642" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(646 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="694" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">CloudStore</text>
+    <text x="694" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">DynamoDB adapter</text>
+  </g>
+  <path d="M573 354 H619" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M627 354l-10 -5v10Z" fill="#4474ae" />
+  <text x="600.0" y="345" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">run</text>
+  <g id="n7">
+    <rect x="918" y="310" width="234" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <image x="932" y="334" width="40" height="40" xlink:href="data:image/png;base64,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" />
+    <text x="984" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">DynamoDB</text>
+    <text x="984" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">On-demand table</text>
+  </g>
+  <path d="M863 354 H909" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M917 354l-10 -5v10Z" fill="#4474ae" />
+  <text x="890.0" y="345" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">write</text>
+  <rect x="24" y="438" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="471" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Independent review</text>
+  <g id="n8">
+    <rect x="48" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(66 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Export history</text>
+    <text x="114" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Ordered versions</text>
+  </g>
+  <g id="n9">
+    <rect x="454" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M16 3L28 7V15Q28 24 16 29Q4 24 4 15V7Z M10 15L14 19L22 11" transform="translate(472 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Sign checkpoint</text>
+    <text x="520" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Ed25519 private key</text>
+  </g>
+  <path d="M341 536 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">sign</text>
+  <g id="n10">
+    <rect x="860" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M16 3L28 7V15Q28 24 16 29Q4 24 4 15V7Z M10 15L14 19L22 11" transform="translate(878 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Verifier</text>
+    <text x="926" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Offline CLI</text>
+  </g>
+  <path d="M747 536 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">share</text>
+  <text x="32" y="649" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Arrows show direction. Unconnected records belong to the same group.</text>
+  <text x="1168" y="649" font-size="16" font-weight="bold" fill="#436080" text-anchor="end">actorport.roboco.io</text>
+</svg>

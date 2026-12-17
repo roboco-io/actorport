@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Command sequence / New command" id="sequence-0">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="672">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="ActorPort  /  Command sequence / New command     Released · v0.1.0" style="text;align=left;fontStyle=1;fontSize=22;fontColor=#0a2246" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="20" y="14" width="1160" height="44" />
+        </mxCell>
+        <mxCell id="n0" value="ActorPort CLI&#10;actorport call" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="84" width="234" height="88" />
+        </mxCell>
+        <mxCell id="life0" value="" style="strokeColor=#81a1c3;fillColor=#81a1c3;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="164" y="178" width="2" height="440" />
+        </mxCell>
+        <mxCell id="n1" value="invoke()&#10;Command engine" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="338" y="84" width="234" height="88" />
+        </mxCell>
+        <mxCell id="life1" value="" style="strokeColor=#81a1c3;fillColor=#81a1c3;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="178" width="2" height="440" />
+        </mxCell>
+        <mxCell id="n2" value="Reducer&#10;state + command" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="628" y="84" width="234" height="88" />
+        </mxCell>
+        <mxCell id="life2" value="" style="strokeColor=#81a1c3;fillColor=#81a1c3;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="744" y="178" width="2" height="440" />
+        </mxCell>
+        <mxCell id="n3" value="Store&#10;SQLite or DynamoDB" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="918" y="84" width="234" height="88" />
+        </mxCell>
+        <mxCell id="life3" value="" style="strokeColor=#81a1c3;fillColor=#81a1c3;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="1034" y="178" width="2" height="440" />
+        </mxCell>
+        <mxCell id="e11" value="Submit request-1" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.075;entryX=0.5;entryY=0.075;" parent="1" edge="1" source="life0" target="life1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e12" value="Look up receipt" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.16363636363636364;entryX=0.5;entryY=0.16363636363636364;" parent="1" edge="1" source="life1" target="life3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e13" value="No receipt" style="endArrow=block;strokeColor=#087d77;strokeWidth=2;dashed=1;fontSize=15;fontColor=#087d77;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.25227272727272726;entryX=0.5;entryY=0.25227272727272726;" parent="1" edge="1" source="life3" target="life1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e14" value="Read latest version" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.3409090909090909;entryX=0.5;entryY=0.3409090909090909;" parent="1" edge="1" source="life1" target="life3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e15" value="State 0" style="endArrow=block;strokeColor=#087d77;strokeWidth=2;dashed=1;fontSize=15;fontColor=#087d77;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.42954545454545456;entryX=0.5;entryY=0.42954545454545456;" parent="1" edge="1" source="life3" target="life1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e16" value="Add 3" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.5181818181818182;entryX=0.5;entryY=0.5181818181818182;" parent="1" edge="1" source="life1" target="life2">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e17" value="Candidate 3" style="endArrow=block;strokeColor=#087d77;strokeWidth=2;dashed=1;fontSize=15;fontColor=#087d77;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.6068181818181818;entryX=0.5;entryY=0.6068181818181818;" parent="1" edge="1" source="life2" target="life1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e18" value="Commit version, receipt and attempt" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.6954545454545454;entryX=0.5;entryY=0.6954545454545454;" parent="1" edge="1" source="life1" target="life3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e19" value="Committed" style="endArrow=block;strokeColor=#087d77;strokeWidth=2;dashed=1;fontSize=15;fontColor=#087d77;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.7840909090909091;entryX=0.5;entryY=0.7840909090909091;" parent="1" edge="1" source="life3" target="life1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e20" value="Version 1 · state 3" style="endArrow=block;strokeColor=#087d77;strokeWidth=2;dashed=1;fontSize=15;fontColor=#087d77;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0.8727272727272727;entryX=0.5;entryY=0.8727272727272727;" parent="1" edge="1" source="life1" target="life0">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="foot" value="Solid  /  Request       Dashed  /  Reply       Orange  /  Interrupted or conflicting operation" style="text;align=left;fontSize=15;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="32" y="627" width="1100" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

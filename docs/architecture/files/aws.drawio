@@ -1,0 +1,104 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="AWS deployment" id="aws">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="672">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="ActorPort  /  AWS deployment     Released · v0.1.0" style="text;align=left;fontStyle=1;fontSize=22;fontColor=#0a2246" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="20" y="14" width="1160" height="44" />
+        </mxCell>
+        <mxCell id="group0" value="Workstation" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacing=12;fillColor=#eef5ff;fontSize=18;strokeColor=#82a9cd;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="74" width="274" height="532" />
+        </mxCell>
+        <mxCell id="group1" value="AWS account · one region" style="rounded=1;arcSize=5;verticalAlign=top;align=left;spacing=12;fillColor=#f8faff;fontSize=18;strokeColor=#82a9cd;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="318" y="74" width="858" height="532" />
+        </mxCell>
+        <mxCell id="n0" value="Local project&#10;actor.ts + CLI" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="44" y="132" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n1" value="AWS CDK&#10;Bundle with esbuild" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="44" y="308" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n1icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloud_development_kit;aspect=fixed;fillColor=#643bbb;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="58" y="332" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n2" value="ActorPort CLI&#10;actorport call" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="44" y="484" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n3" value="CloudFormation&#10;Regional stack" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="334" y="308" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n3icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudformation;aspect=fixed;fillColor=#bf267a;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="348" y="332" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n4" value="AWS IAM&#10;Invoke permission" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="334" y="484" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n4icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;aspect=fixed;fillColor=#ce2340;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="348" y="508" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n5" value="Lambda&#10;Node.js 24 worker" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="624" y="484" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n5icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;aspect=fixed;fillColor=#d86610;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="638" y="508" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n6" value="DynamoDB&#10;On-demand table" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="914" y="484" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n6icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;aspect=fixed;fillColor=#3653c4;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="928" y="508" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n7" value="Execution role&#10;Table access" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="624" y="308" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n7icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;aspect=fixed;fillColor=#ce2340;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="638" y="332" width="40" height="40" />
+        </mxCell>
+        <mxCell id="n8" value="CloudWatch&#10;Worker logs" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;spacingLeft=49;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="914" y="308" width="234" height="88" />
+        </mxCell>
+        <mxCell id="n8icon" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch;aspect=fixed;fillColor=#c32e7c;strokeColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="928" y="332" width="40" height="40" />
+        </mxCell>
+        <mxCell id="e21" value="bundle" style="endArrow=block;fontSize=14;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n0" target="n1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" value="deploy" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n1" target="n3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e23" value="create" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n3" target="n7">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e24" value="grant access" style="endArrow=block;fontSize=14;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n7" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" value="sign" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n2" target="n4">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e26" value="allow" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n4" target="n5">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e27" value="write" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n5" target="n6">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="eLogs" value="emit logs" style="edgeStyle=orthogonalEdgeStyle;exitX=0.75;exitY=0;entryX=0.5;entryY=1;endArrow=block;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n5" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="explain0" value="Stack resources" style="text;align=left;fontSize=18;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="348" y="134" width="750" height="28" />
+        </mxCell>
+        <mxCell id="explain1" value="Lambda worker  ·  execution role  ·  on-demand table  ·  log group" style="text;align=left;fontSize=18;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="348" y="163" width="750" height="28" />
+        </mxCell>
+        <mxCell id="explain2" value="CLI deploys a disposable stack. CDK retains data by default." style="text;align=left;fontSize=18;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="348" y="192" width="750" height="28" />
+        </mxCell>
+        <mxCell id="foot" value="Deployment and invocation are separate paths. The CLI calls the worker synchronously." style="text;align=left;fontSize=15;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="32" y="627" width="1100" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

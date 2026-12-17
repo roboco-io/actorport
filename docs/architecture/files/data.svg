@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Arial, sans-serif" xmlns="http://www.w3.org/2000/svg" width="1200" height="672" viewBox="0 0 1200 672">
+  <title>ActorPort / Data model</title>
+  <rect x="0" y="0" width="1200" height="672" rx="0" fill="#ffffff" stroke="none" />
+  <text x="30" y="46" font-size="26" font-weight="bold" fill="#155ae3" text-anchor="start">ActorPort</text>
+  <text x="178" y="46" font-size="25" font-weight="bold" fill="#0a2246" text-anchor="start">Data model</text>
+  <text x="1168" y="44" font-size="17" font-weight="bold" fill="#087d77" text-anchor="end">Released · v0.1.0</text>
+  <rect x="24" y="74" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="107" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Key mapping</text>
+  <g id="n0">
+    <rect x="48" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(66 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Actor ID</text>
+    <text x="114" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Partition key</text>
+  </g>
+  <g id="n1">
+    <rect x="454" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M4 8C4 1 28 1 28 8V24C28 31 4 31 4 24Z M4 8C4 15 28 15 28 8 M4 16C4 23 28 23 28 16" transform="translate(472 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Sort key</text>
+    <text x="520" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">k · record family</text>
+  </g>
+  <path d="M341 172 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">scope</text>
+  <g id="n2">
+    <rect x="860" y="128" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="152" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(878 156)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="168" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Record data</text>
+    <text x="926" y="191" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Canonical JSON</text>
+  </g>
+  <path d="M747 172 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 172l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="163" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">lookup</text>
+  <rect x="24" y="256" width="1152" height="166" rx="12" fill="#f2f9fa" stroke="#cfdfef" />
+  <text x="48" y="289" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">Atomic write set · all or none</text>
+  <g id="n3">
+    <rect x="48" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(66 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Version</text>
+    <text x="114" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">v + padded version</text>
+  </g>
+  <g id="n4">
+    <rect x="454" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(472 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Receipt</text>
+    <text x="520" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">c + command ID</text>
+  </g>
+  <g id="n5">
+    <rect x="860" y="310" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="334" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(878 338)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="350" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Attempt</text>
+    <text x="926" y="373" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">a + attempt UUID</text>
+  </g>
+  <rect x="24" y="438" width="1152" height="166" rx="12" fill="#f3f8ff" stroke="#cfdfef" />
+  <text x="48" y="471" font-size="18" font-weight="bold" fill="#436080" text-anchor="start">History chain · one actor</text>
+  <g id="n6">
+    <rect x="48" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="62" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(66 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="114" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Version 1</text>
+    <text x="114" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">previous = empty</text>
+  </g>
+  <g id="n7">
+    <rect x="454" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="468" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M7 3H19L26 10V29H7Z M19 3V10H26 M12 16H21 M12 21H19" transform="translate(472 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="520" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Version 2</text>
+    <text x="520" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">previous = hash 1</text>
+  </g>
+  <path d="M341 536 H445" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M453 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="397.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">link</text>
+  <g id="n8">
+    <rect x="860" y="492" width="292" height="88" rx="9" fill="white" stroke="#93afd0" stroke-width="1.5" />
+    <rect x="874" y="516" width="40" height="40" rx="7" fill="#e4efff" stroke="none" />
+    <path d="M16 3L28 7V15Q28 24 16 29Q4 24 4 15V7Z M10 15L14 19L22 11" transform="translate(878 520)" fill="none" stroke="#155ae3" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="926" y="532" font-size="20" font-weight="bold" fill="#0a2246" text-anchor="start">Checkpoint</text>
+    <text x="926" y="555" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Version + head hash</text>
+  </g>
+  <path d="M747 536 H851" stroke="#4474ae" stroke-width="2" stroke-dasharray="none" />
+  <path d="M859 536l-10 -5v10Z" fill="#4474ae" />
+  <text x="803.0" y="527" font-size="14" font-weight="normal" fill="#4474ae" text-anchor="middle">sign</text>
+  <text x="32" y="649" font-size="16" font-weight="normal" fill="#436080" text-anchor="start">Arrows show direction. Unconnected records belong to the same group.</text>
+  <text x="1168" y="649" font-size="16" font-weight="bold" fill="#436080" text-anchor="end">actorport.roboco.io</text>
+</svg>

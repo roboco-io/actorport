@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Data model" id="data">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="672">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="ActorPort  /  Data model     Released · v0.1.0" style="text;align=left;fontStyle=1;fontSize=22;fontColor=#0a2246" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="20" y="14" width="1160" height="44" />
+        </mxCell>
+        <mxCell id="group0" value="Key mapping" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="74" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n0" value="Actor ID&#10;Partition key" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n1" value="Sort key&#10;k · record family" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e6" value="scope" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n0" target="n1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n2" value="Record data&#10;Canonical JSON" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e8" value="lookup" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n1" target="n2">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="group1" value="Atomic write set · all or none" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="256" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n3" value="Version&#10;v + padded version" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n4" value="Receipt&#10;c + command ID" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n5" value="Attempt&#10;a + attempt UUID" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="group2" value="History chain · one actor" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="438" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n6" value="Version 1&#10;previous = empty" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n7" value="Version 2&#10;previous = hash 1" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e16" value="link" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n6" target="n7">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n8" value="Checkpoint&#10;Version + head hash" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e18" value="sign" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n7" target="n8">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="foot" value="Arrows show direction. Unconnected records belong to the same group." style="text;align=left;fontSize=15;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="32" y="627" width="1100" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

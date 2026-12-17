@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Architecture explorer · ActorPort</title>
+    <meta
+      name="description"
+      content="Explore ActorPort deployment, data structures, transaction sequences, verification and trust boundaries. Download SVG, PNG, PDF and editable draw.io diagrams."
+    />
+    <link rel="canonical" href="https://actorport.roboco.io/architecture/" />
+    <link rel="icon" href="../mark.svg" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./explorer.css" />
+    <script src="./explorer.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="Site">
+        <a href="../" class="brand"
+          ><img src="../mark.svg" width="38" height="34" alt="" />ActorPort</a
+        >
+        <a href="../#architecture">Overview</a>
+        <a
+          class="repo"
+          href="https://github.com/roboco-io/actorport/tree/main/architecture"
+          >Diagram source ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Architecture explorer</h1>
+      <p>
+        Choose a diagram, then select a component to inspect its implementation.
+      </p>
+      <div class="workspace">
+        <aside class="side">
+          <nav id="views" aria-label="Diagram views"></nav>
+        </aside>
+        <section id="viewer" aria-label="Interactive diagram">
+          <div class="toolbar">
+            <div class="tools">
+              <button id="minus" aria-label="Zoom out">−</button
+              ><button id="fit" title="Fit to width">100%</button
+              ><button id="plus" aria-label="Zoom in">+</button
+              ><button
+                id="expand"
+                title="Full screen"
+                aria-label="Full screen"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    fill="none"
+                  />
+                </svg>
+              </button>
+            </div>
+            <details id="download">
+              <summary>Download ⌄</summary>
+              <div></div>
+            </details>
+          </div>
+          <div class="description">
+            <div id="revision" class="tag"></div>
+            <h2 id="heading"></h2>
+            <p id="summary"></p>
+            <div
+              id="scenarios"
+              role="group"
+              aria-label="Command scenario"
+            ></div>
+          </div>
+          <div
+            tabindex="0"
+            id="viewport"
+            aria-label="Diagram. Use arrow keys to scroll when zoomed in."
+          >
+            <div id="drawing">
+              <img id="picture" alt="" />
+              <div id="pins"></div>
+            </div>
+          </div>
+          <div class="insight">
+            <label for="components">Inspect a component</label>
+            <select id="components"></select>
+            <div id="info" aria-live="polite">
+              <h3 id="component"></h3>
+              <p id="detail"></p>
+              <a id="source" class="textlink">Open source code ↗</a>
+            </div>
+          </div>
+          <p id="focus"></p>
+          <p id="failure" role="alert" hidden>
+            Diagram unavailable. <a href="./">Reload the explorer</a> or
+            <a
+              href="https://github.com/roboco-io/actorport/tree/main/docs/architecture/files"
+              >browse the files</a
+            >.
+          </p>
+          <noscript
+            ><a href="./files/system.pdf"
+              >Read the system diagram (PDF)</a
+            ></noscript
+          >
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="../"
+          ><img src="../mark.svg" width="32" height="30" alt="" />ActorPort</a
+        ><a href="https://aws.amazon.com/architecture/icons/"
+          >AWS architecture icons ↗</a
+        ><a href="https://github.com/roboco-io/actorport">GitHub ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

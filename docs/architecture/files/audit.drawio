@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Audit and replay" id="audit">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="672">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="ActorPort  /  Audit and replay     Released · v0.1.0" style="text;align=left;fontStyle=1;fontSize=22;fontColor=#0a2246" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="20" y="14" width="1160" height="44" />
+        </mxCell>
+        <mxCell id="group0" value="Operator · create a checkpoint" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="74" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n0" value="Export history&#10;Ordered versions" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n1" value="Inspect chain&#10;Versions and hashes" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e6" value="check" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n0" target="n1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n2" value="Sign checkpoint&#10;Ed25519 private key" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="128" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e8" value="sign" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n1" target="n2">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="group1" value="Reviewer · verify the export" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="256" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n3" value="Trusted inputs&#10;Public key + proof" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n4" value="Verifier&#10;Offline CLI" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e12" value="verify" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n3" target="n4">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n5" value="Match the head&#10;Actor, version, hash" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="310" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e14" value="compare" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n4" target="n5">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="group2" value="Developer · replay without changing live state" style="rounded=1;arcSize=8;verticalAlign=top;align=left;spacing=14;fillColor=#f3f8ff;strokeColor=#cfdfef;fontSize=17;fontStyle=1;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="24" y="438" width="1152" height="166" />
+        </mxCell>
+        <mxCell id="n6" value="Initial state&#10;Matching code" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="48" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="n7" value="Reducer&#10;state + command" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="454" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e18" value="apply" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n6" target="n7">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n8" value="Replay result&#10;Per-version check" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#93afd0;fontSize=16;fontColor=#0a2246;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="860" y="492" width="292" height="88" />
+        </mxCell>
+        <mxCell id="e20" value="check" style="endArrow=block;strokeColor=#4474ae;strokeWidth=2;dashed=0;fontSize=15;fontColor=#4474ae;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="n7" target="n8">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="foot" value="Arrows show direction. Unconnected records belong to the same group." style="text;align=left;fontSize=15;fontColor=#436080" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="32" y="627" width="1100" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
