@@ -236,3 +236,27 @@ Node restores the binding and observer target. Rust checks the full reply.
 Java has no general JSON input parser. The bridge limits the JVM call to
 three seconds and 1024 output bytes. Run `node --test test/rust-worker.test.cjs`
 for the mandatory local checks.
+
+## Local WebAssembly counter
+
+Build the Rust worker as above. Run the conformance driver first. Node 24
+runs Rust because WASI preview 1 cannot spawn processes. The driver guest
+compares status, stdout and stderr with the seven fixed expectations.
+
+```sh
+export ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64})
+export GOTOOLCHAIN=local GOPROXY=off GOCACHE="$PWD/rust/target/go-cache"
+worker="$PWD/rust/target/debug/actorport-counter"
+GOOS=wasip1 GOARCH=wasm go build -o rust/target/check.wasm protocol/wasm/check.go
+node protocol/wasm/check.cjs "$worker" rust/target/check.wasm
+GOOS=wasip1 GOARCH=wasm go build -o rust/target/counter.wasm protocol/go/main.go
+ACTORPORT_COUNTER_ENGINE=wasm ACTORPORT_INTERPRETER="$(node -p process.execPath)" \
+  ACTORPORT_WASM="$PWD/rust/target/counter.wasm" \
+  "$worker" --local < protocol/counter-event.json
+```
+
+The unpublished guest runs the Go frame reader, reducer and writer inside
+WebAssembly. Rust admits each integer-1 assignment and starts a fresh Node
+process with a 128 MiB limit on guest linear memory. The limit excludes
+Node and compiler memory. Use trusted modules only. Node WASI is experimental.
+The worker tests build both guests from source without downloading modules.
