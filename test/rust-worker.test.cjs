@@ -21,7 +21,8 @@ const python = execFileSync(
   { encoding: "utf8" },
 ).trim();
 
-const engines = ["typescript", "python", "go"];
+const engines = ["typescript", "python", "go", "java"];
+let javaEnv;
 let goReducer;
 let executable;
 test.before((t) => {
@@ -61,6 +62,25 @@ test.before((t) => {
     ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
     ACTORPORT_COUNTER_ENGINE: "rust",
   };
+  execFileSync(process.execPath, ["protocol/java/check.cjs", executable], {
+    cwd,
+    env,
+  });
+  const settings = spawnSync(
+    "java",
+    ["-XshowSettings:properties", "-version"],
+    { encoding: "utf8" },
+  );
+  const home = settings.stderr.match(/java.home = (.+)/)[1].trim();
+  javaEnv = {
+    ACTORPORT_JAVA: resolve(home, "bin/java"),
+    ACTORPORT_CLASSES: dir,
+  };
+  execFileSync(
+    resolve(home, "bin/javac"),
+    ["--release", "21", "-d", dir, "protocol/java/Counter.java"],
+    { cwd },
+  );
   execFileSync("go", ["run", "protocol/go/check/main.go", executable], {
     cwd,
     env,
@@ -89,24 +109,35 @@ function interpreter(engine) {
   return engine === "python" ? python : process.execPath;
 }
 
-test("Go rejects malformed assignment frames without output", () => {
-  const body = Buffer.from(JSON.stringify(event));
-  const header = Buffer.alloc(4);
-  header.writeUInt32BE(body.length);
-  const valid = Buffer.concat([header, body]);
-  for (const input of [
-    Buffer.alloc(3),
-    Buffer.alloc(4),
-    Buffer.alloc(4, 255),
-    valid.subarray(0, -1),
-    Buffer.concat([valid, valid]),
-    Buffer.from([0, 0, 0, 1, 123]),
-  ]) {
-    const result = spawnSync(goReducer, [], { input, timeout: 5000 });
-    assert.equal(result.status, 1, String(result.error));
-    assert.equal(result.stdout.length, 0);
-  }
-});
+for (const engine of ["go", "java"])
+  test(engine + " rejects malformed assignment frames without output", () => {
+    const body = Buffer.from(JSON.stringify(event));
+    const header = Buffer.alloc(4);
+    header.writeUInt32BE(body.length);
+    const valid = Buffer.concat([header, body]);
+    for (const input of [
+      Buffer.alloc(3),
+      Buffer.alloc(4),
+      Buffer.alloc(4, 255),
+      valid.subarray(0, -1),
+      Buffer.concat([valid, valid]),
+      Buffer.from([0, 0, 0, 1, 123]),
+    ]) {
+      const result = spawnSync(
+        interpreter(engine),
+        engine === "java"
+          ? [
+              "protocol/java/bridge.mts",
+              javaEnv.ACTORPORT_JAVA,
+              javaEnv.ACTORPORT_CLASSES,
+            ]
+          : [],
+        { cwd: root, input, timeout: 5000 },
+      );
+      assert.equal(result.status, 1, String(result.error));
+      assert.equal(result.stdout.length, 0);
+    }
+  });
 
 function invoke(engine, input, cwd = root) {
   return spawnSync(executable, ["--local"], {
@@ -117,6 +148,7 @@ function invoke(engine, input, cwd = root) {
     env: {
       ...process.env,
       ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
+      ...javaEnv,
       ACTORPORT_COUNTER_ENGINE: engine,
       ACTORPORT_INTERPRETER: interpreter(engine),
     },
@@ -278,6 +310,7 @@ test("all subprocesses handle warm Lambda Runtime API invocations", () => {
         stdio: "pipe",
         env: {
           ...process.env,
+          ...javaEnv,
           ACTORPORT_COUNTER_ENGINE: engine,
           ACTORPORT_INTERPRETER: interpreter(engine),
         },
@@ -345,3 +378,17 @@ test(
     assert.equal(JSON.parse(body).errorMessage, "expired");
   },
 );
+
+test("Java requires exactly two signed integer-1 operands", () => {
+  const invalid = Buffer.alloc(16);
+  invalid.writeBigInt64BE(1n << 53n, 8);
+  for (const input of [Buffer.alloc(15), Buffer.alloc(17), invalid]) {
+    const result = spawnSync(
+      javaEnv.ACTORPORT_JAVA,
+      ["-cp", javaEnv.ACTORPORT_CLASSES, "Counter"],
+      { input, timeout: 5000 },
+    );
+    assert.equal(result.status, 1, String(result.error));
+    assert.equal(result.stdout.length, 0);
+  }
+});
