@@ -21,7 +21,8 @@ const python = execFileSync(
   { encoding: "utf8" },
 ).trim();
 
-const engines = ["typescript", "python", "go", "java"];
+const engines = ["typescript", "python", "go", "java", "wasm"];
+let wasmReducer;
 let javaEnv;
 let goReducer;
 let executable;
@@ -66,6 +67,24 @@ test.before((t) => {
     cwd,
     env,
   });
+  const buildGuest = (name, source) => {
+    const path = resolve(dir, name + ".wasm");
+    execFileSync("go", ["build", "-o", path, source], {
+      cwd,
+      env: { ...env, GOOS: "wasip1", GOARCH: "wasm" },
+    });
+    return path;
+  };
+  const check = buildGuest("check", "protocol/wasm/check.go");
+  execFileSync(
+    process.execPath,
+    ["protocol/wasm/check.cjs", executable, check],
+    {
+      cwd,
+      env,
+    },
+  );
+  wasmReducer = buildGuest("counter", "protocol/go/main.go");
   const settings = spawnSync(
     "java",
     ["-XshowSettings:properties", "-version"],
@@ -109,7 +128,7 @@ function interpreter(engine) {
   return engine === "python" ? python : process.execPath;
 }
 
-for (const engine of ["go", "java"])
+for (const engine of ["go", "java", "wasm"])
   test(engine + " rejects malformed assignment frames without output", () => {
     const body = Buffer.from(JSON.stringify(event));
     const header = Buffer.alloc(4);
@@ -131,7 +150,9 @@ for (const engine of ["go", "java"])
               javaEnv.ACTORPORT_JAVA,
               javaEnv.ACTORPORT_CLASSES,
             ]
-          : [],
+          : engine === "wasm"
+            ? ["protocol/wasm/run.cjs", wasmReducer]
+            : [],
         { cwd: root, input, timeout: 5000 },
       );
       assert.equal(result.status, 1, String(result.error));
@@ -149,6 +170,7 @@ function invoke(engine, input, cwd = root) {
       ...process.env,
       ACTORPORT_ARTIFACT_HASH: "a".repeat(64),
       ...javaEnv,
+      ACTORPORT_WASM: wasmReducer,
       ACTORPORT_COUNTER_ENGINE: engine,
       ACTORPORT_INTERPRETER: interpreter(engine),
     },
@@ -311,6 +333,7 @@ test("all subprocesses handle warm Lambda Runtime API invocations", () => {
         env: {
           ...process.env,
           ...javaEnv,
+          ACTORPORT_WASM: wasmReducer,
           ACTORPORT_COUNTER_ENGINE: engine,
           ACTORPORT_INTERPRETER: interpreter(engine),
         },

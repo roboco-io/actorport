@@ -78,6 +78,7 @@ impl Reducer for Counter {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), lambda_runtime::Error> {
+    let wasm;
     let java;
     let classes;
     let args = match std::env::var("ACTORPORT_COUNTER_ENGINE").as_deref() {
@@ -88,6 +89,14 @@ async fn main() -> Result<(), lambda_runtime::Error> {
             java = std::env::var("ACTORPORT_JAVA")?;
             classes = std::env::var("ACTORPORT_CLASSES")?;
             Some(vec!["protocol/java/bridge.mts", &java, &classes])
+        }
+        Ok("wasm") => {
+            wasm = std::env::var("ACTORPORT_WASM")?;
+            Some(vec![
+                "--wasm-max-mem-pages=2048",
+                "protocol/wasm/run.cjs",
+                &wasm,
+            ])
         }
         Ok("go") => Some(vec![]),
         _ => return Err("engine".into()),
