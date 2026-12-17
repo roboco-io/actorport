@@ -182,3 +182,25 @@ returning a receipt. A fresh process uses only the database path to discover
 actors and recover ordered plans from one read snapshot. A subsequent retry
 returns the winning receipt and leaves the plans unchanged. The fixture
 treats every plan as pending. It does not send messages or track delivery.
+
+## Local Go counter
+
+Build the Rust worker as above. From the repository root, run the Go
+conformance driver against Rust before building the Go reducer.
+
+```sh
+export ACTORPORT_ARTIFACT_HASH=$(printf 'a%.0s' {1..64})
+export GOTOOLCHAIN=local GOPROXY=off GOCACHE="$PWD/rust/target/go-cache"
+worker="$PWD/rust/target/debug/actorport-counter"
+ACTORPORT_COUNTER_ENGINE=rust go run protocol/go/check/main.go "$worker"
+go build -o rust/target/go-counter protocol/go/main.go
+ACTORPORT_COUNTER_ENGINE=go ACTORPORT_INTERPRETER="$PWD/rust/target/go-counter" \
+  "$worker" --local < protocol/counter-event.json
+```
+
+The unpublished example uses only the Go standard library. The interpreter
+setting points directly to the compiled executable. Rust admits integer-1
+counter assignments and checks the returned binding and ordered messages.
+Go handles one bounded frame per process. Its JSON decoder assumes prior
+admission. Do not use it to validate raw assignments. The worker tests
+require Go and build both programs locally.

@@ -82,6 +82,7 @@ async fn main() -> Result<(), lambda_runtime::Error> {
         Err(std::env::VarError::NotPresent) | Ok("rust") => None,
         Ok("python") => Some(vec!["-E", "-s", "-B", "protocol/counter_process.py"]),
         Ok("typescript") => Some(vec!["protocol/counter_process.mts"]),
+        Ok("go") => Some(vec![]),
         _ => return Err("engine".into()),
     };
     let program = if let Some(args) = args {
