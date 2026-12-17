@@ -187,3 +187,23 @@ pub fn submit(
     db.run("COMMIT").map_err(Failure::UnknownCommit)?;
     Ok(outcome)
 }
+
+/// All plans remain pending in this fixture. Discover actors and validate
+/// their histories in one read snapshot before exposing any work.
+pub fn recover_pending(path: &Path) -> Result<Vec<(Actor, Entry)>, Failure> {
+    let mut db = Session::open(path)?;
+    db.run("BEGIN")?;
+    let mut pending = Vec::new();
+    for row in db.run("SELECT DISTINCT actor FROM counter_v1 ORDER BY actor")? {
+        let actor: Actor = serde_json::from_str(&row).map_err(|_| Failure::History)?;
+        let model = replay(&mut db, actor.clone())?;
+        if model.history().is_empty() {
+            return Err(Failure::History);
+        }
+        for entry in model.history() {
+            pending.push((actor.clone(), entry.clone()));
+        }
+    }
+    db.run("COMMIT")?;
+    Ok(pending)
+}

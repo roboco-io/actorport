@@ -142,4 +142,10 @@ commit, reopen the database and retry the same command with a fresh attempt.
 This experiment assumes a trusted database and short histories.
 Each submission rebuilds the actor under the write lock. Replay checks
 versions, totals and ordered plans without dispatching messages. It cannot
-detect a removed suffix. The adapter has no delivery or worker process yet.
+detect a removed suffix.
+
+In `recover_after_lost_ack`, the test host exits after commit and before
+returning a receipt. A fresh process uses only the database path to discover
+actors and recover ordered plans from one read snapshot. A subsequent retry
+returns the winning receipt and leaves the plans unchanged. The fixture
+treats every plan as pending. It does not send messages or track delivery.
