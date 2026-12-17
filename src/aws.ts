@@ -47,6 +47,7 @@ export class CloudStore implements Store {
     checkRow?: (key: string, row: any) => void,
   ) {
     const result = [];
+    let bytes = 2;
     let cursor: Record<string, AttributeValue> | undefined;
     do {
       const page = await db.send(
@@ -61,6 +62,11 @@ export class CloudStore implements Store {
         }),
       );
       for (const item of page.Items ?? []) {
+        bytes += Buffer.byteLength(item.data.S!) + 1;
+        if (result.length >= 4096 || bytes > 4 * 1024 * 1024)
+          throw Error(
+            "Aggregate read limit exceeded. Request paged history or use an offline export.",
+          );
         const row = JSON.parse(item.data.S!);
         checkRow?.(item.k.S!, row);
         result.push(row);

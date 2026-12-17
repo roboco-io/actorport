@@ -123,6 +123,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
         canonical(command);
         command = structuredClone(command);
       }
+      const page = op === "history" ? structuredClone(input.page) : undefined;
       const required = op + ":" + actor;
       const { payload } = await jwtVerify(
         input.token,
@@ -142,6 +143,7 @@ export function authorizer(config: IdentityConfig, key?: JWTVerifyGetKey) {
       if (!hasGrant(permissions, required)) throw Error();
       return {
         actor: qualified,
+        ...(page === undefined ? {} : { page }),
         op,
         id,
         command,
