@@ -13,7 +13,13 @@
     ".": "./dist/index.js",
     "./local": "./dist/local.js",
     "./cdk": "./dist/cdk.js",
-    "./observability": "./dist/exporters.js"
+    "./observability": "./dist/exporters.js",
+    "./agents": "./dist/agents.js",
+    "./aws": "./dist/aws.js",
+    "./audit": "./dist/audit.js",
+    "./audit-cdk": "./dist/audit-cdk.js",
+    "./delivery": "./dist/delivery.js",
+    "./payloads": "./dist/payloads.js"
   },
   "bin": {
     "actorport": "dist/cli.js",
@@ -29,11 +35,14 @@
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.cjs",
     "prepack": "npm run build",
-    "verify:pstack": "python3 scripts/verify.py"
+    "verify:pstack": "python3 scripts/verify.py",
+    "drill:recovery": "npm run build && node scripts/recovery.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1190.0",
+    "@aws-sdk/client-kms": "^3.1192.0",
     "@aws-sdk/client-lambda": "^3.1190.0",
+    "@aws-sdk/client-s3": "^3.1192.0",
     "@opentelemetry/api": "~1.9.1",
     "aws-cdk": "^2.1150.0",
     "aws-cdk-lib": "^2.279.0",

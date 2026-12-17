@@ -28,6 +28,7 @@ export class ActorPort extends Construct {
       disposable?: boolean;
       identity?: IdentityConfig;
       observability?: boolean;
+      auditStream?: boolean;
       alarmTopic?: sns.ITopic;
       tags?: Record<string, string>;
     },
@@ -37,9 +38,12 @@ export class ActorPort extends Construct {
       disposable = false,
       identity: config,
       observability = false,
+      auditStream = false,
       alarmTopic,
       tags,
     } = options;
+    if (typeof auditStream !== "boolean")
+      throw Error("auditStream must be a boolean");
     if (typeof observability !== "boolean")
       throw Error("observability must be a boolean");
     if (alarmTopic && !observability)
@@ -66,6 +70,7 @@ export class ActorPort extends Construct {
       : RemovalPolicy.RETAIN;
     const type = d.AttributeType.STRING;
     this.table = new d.Table(this, identity ? "TenantHistory" : "History", {
+      ...(auditStream ? { stream: d.StreamViewType.NEW_IMAGE } : {}),
       partitionKey: { name: "actor", type },
       sortKey: { name: "k", type },
       billingMode: d.BillingMode.PAY_PER_REQUEST,

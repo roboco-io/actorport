@@ -9,12 +9,17 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { canonical, type Store } from "./index";
 const db = new DynamoDBClient();
-const TableName = process.env.ACTOR_TABLE!;
+
 export class CloudStore implements Store {
+  private readonly table: string;
+  constructor(table = process.env.ACTOR_TABLE) {
+    if (!table) throw Error("Provide a table or set ACTOR_TABLE");
+    this.table = table;
+  }
   async hasRecords(a: string) {
     const { Count } = await db.send(
       new QueryCommand({
-        TableName,
+        TableName: this.table,
         KeyConditionExpression: "actor = :a",
         ExpressionAttributeValues: { ":a": { S: a } },
         ConsistentRead: true,
@@ -28,7 +33,7 @@ export class CloudStore implements Store {
   async get(a: string, k: string) {
     const { Item } = await db.send(
       new GetItemCommand({
-        TableName,
+        TableName: this.table,
         Key: { actor: { S: a }, k: { S: k } },
         ConsistentRead: true,
       }),
@@ -46,7 +51,7 @@ export class CloudStore implements Store {
     do {
       const page = await db.send(
         new QueryCommand({
-          TableName,
+          TableName: this.table,
           KeyConditionExpression: "actor = :a AND begins_with(k,:p)",
           ExpressionAttributeValues: { ":a": { S: a }, ":p": { S: p } },
           ConsistentRead: true,
@@ -67,7 +72,7 @@ export class CloudStore implements Store {
   async pending(actor: string, limit: number) {
     const { Items } = await db.send(
       new QueryCommand({
-        TableName,
+        TableName: this.table,
         ConsistentRead: true,
         KeyConditionExpression: "actor = :actor AND begins_with(k,:prefix)",
         ExpressionAttributeValues: {
@@ -84,7 +89,7 @@ export class CloudStore implements Store {
     if (!k.startsWith("o")) throw Error("Expected outbox key");
     await db.send(
       new DeleteItemCommand({
-        TableName,
+        TableName: this.table,
         Key: { actor: { S: actor }, k: { S: k } },
       }),
     );
@@ -95,7 +100,7 @@ export class CloudStore implements Store {
         new TransactWriteItemsCommand({
           TransactItems: Object.entries(items).map(([k, v]) => ({
             Put: {
-              TableName,
+              TableName: this.table,
               Item: { actor: { S: a }, k: { S: k }, data: { S: canonical(v) } },
               ConditionExpression: "attribute_not_exists(k)",
             },
