@@ -4,3 +4,5 @@ cdk.out/
 .actorport/
 *.tgz
 .DS_Store
+
+/rust/target/
