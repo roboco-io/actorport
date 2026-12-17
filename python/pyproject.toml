@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roboco-actorport"
+version = "0.1.0.dev0"
+description = "ActorPort command client and independent offline checkpoint verifier"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = ["cryptography>=44", "rfc8785>=0.1.4"]
+
+[tool.setuptools]
+packages = ["actorport"]
