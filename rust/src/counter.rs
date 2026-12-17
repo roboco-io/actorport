@@ -82,15 +82,12 @@ impl Counter {
         if command.delta.unsigned_abs() > SAFE || version > SAFE {
             return Err(Error::Range);
         }
-        let state = base + command.delta;
-        if state.unsigned_abs() > SAFE {
-            return Err(Error::Range);
-        }
+        let (state, messages) = transition(base, command.delta)?;
         Ok(Proposal {
             actor: self.actor.clone(),
             base,
             entry: Entry {
-                messages: [("total", state), ("change", command.delta)],
+                messages,
                 command,
                 attempt,
                 version,
@@ -113,4 +110,17 @@ impl Counter {
         self.history.push(entry.clone());
         Ok(Outcome::Committed(entry))
     }
+}
+
+pub type Messages = [(&'static str, i64); 2];
+
+pub fn transition(base: i64, delta: i64) -> Result<(i64, Messages), Error> {
+    if base.unsigned_abs() > SAFE || delta.unsigned_abs() > SAFE {
+        return Err(Error::Range);
+    }
+    let state = base + delta;
+    if state.unsigned_abs() > SAFE {
+        return Err(Error::Range);
+    }
+    Ok((state, [("total", state), ("change", delta)]))
 }

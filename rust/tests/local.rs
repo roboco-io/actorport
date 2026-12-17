@@ -1,7 +1,6 @@
 use actorport_verify::{
     counter::{Add, Error, Outcome},
     execution::Actor,
-    local::*,
 };
 
 fn actor() -> Actor {
@@ -131,3 +130,7 @@ fn text_survives_shell_and_sql_syntax() {
         Outcome::Duplicate(entry)
     );
 }
+
+#[path = "support/sqlite.rs"]
+pub mod sqlite;
+use sqlite::*;

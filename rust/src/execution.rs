@@ -174,6 +174,7 @@ pub trait Policy {
 
 pub struct Assignment<'a> {
     request: Request,
+    pub(crate) wire_binding: Value,
     policy: &'a dyn Policy,
     deadline: Instant,
     active: bool,
@@ -221,6 +222,7 @@ impl<'a> Assignment<'a> {
         }
         Ok(Self {
             request,
+            wire_binding: v["binding"].take(),
             policy,
             deadline,
             active: true,

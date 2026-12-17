@@ -1,5 +1,5 @@
 //! Local counter only. Each row is a receipt, state and pending plan.
-use crate::{
+use actorport_verify::{
     counter::{Add, Counter, Entry, Error, Outcome},
     execution::Actor,
 };

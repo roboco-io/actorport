@@ -1,0 +1,23 @@
+{
+  "binding": {
+    "actor": ["tenant", "counter", "blue"],
+    "commandId": "c7",
+    "attemptId": "a1",
+    "executionId": "e1",
+    "selection": {
+      "version": 1,
+      "profile": "integer-1",
+      "stateSchema": "counter-1",
+      "commandSchema": "add-1",
+      "reducerVersion": "v1",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "baseVersion": 8,
+    "stateHash": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+  },
+  "state": 4,
+  "caller": "sam",
+  "operation": "add",
+  "input": 3,
+  "captured": []
+}
